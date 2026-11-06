@@ -12,26 +12,56 @@ export const swapSchema = productSchema.extend({
 export type Swap = z.infer<typeof swapSchema>;
 
 /**
+ * Nilai per sajian -> per 100 g. Dijaga pake $cond soalnya Mongo ga ngejamin urutan cek di $match,
+ * jadi bisa aja kebagi 0 sebelum filter servingSizeGrams > 0 jalan.
+ */
+const per100 = (field: string) => ({
+  $cond: [
+    { $gt: ["$servingSizeGrams", 0] },
+    { $multiply: [{ $divide: [field, "$servingSizeGrams"] }, 100] },
+    null,
+  ],
+});
+
+/**
  * Pipeline Mongo buat nyari produk pengganti. Semua jalan di database:
- * 1. Filter: kategori & takaran saji sama, gula <= 75% produk asal, protein >= produk asal, ada harga ritel.
+ * 1. Filter: kategori sama, gula per 100 g <= 75% produk asal, protein per 100 g >= produk asal, ada harga.
+ *    Dibandingin per 100 g soalnya takaran saji tiap merek beda-beda (40 g vs 30 g), kalau disamain persis
+ *    hampir ga ada kandidat yang lolos.
+ *    Harga boleh dari toko (wajib ada link sumber) atau perkiraan per sajian. Harga toko tiap gerai beda-beda,
+ *    jadi perkiraan tetep dipake buat ngurutin, tapi di UI ditandain "estimasi" & ga dihitung jadi penghematan.
  * 2. Hitung kemiripan bahan pake Jaccard = |irisan| / |gabungan|, minimal 0.35.
- * 3. Ambil 6 teratas, terus $lookup buat buang yang "kalah telak" sama kandidat lain
- *    (lebih mahal, lebih manis, dan proteinnya lebih dikit). Sisanya = Pareto front.
+ * 3. Ambil 6 termurah per 100 g, terus $lookup buat buang yang "kalah telak" sama kandidat lain
+ *    (lebih mahal, lebih manis, dan proteinnya lebih dikit, semuanya per 100 g). Sisanya = Pareto front.
  */
 export function buildSwapPipeline(
   product: Product,
   _legacyBudget?: number,
 ): Document[] {
+  // semua angka produk asal diubah ke per 100 g dulu
+  const originSugar =
+    (product.nutrition.sugarGrams / product.servingSizeGrams) * 100;
+  const originProtein =
+    (product.nutrition.proteinGrams / product.servingSizeGrams) * 100;
   const filters = {
     category: product.category,
     barcode: { $ne: product.barcode },
     "source.kind": { $in: ["OPEN_FOOD_FACTS", "LABEL"] },
     priceIdr: { $gt: 0 },
-    priceSource: "RETAILER",
-    priceSourceUrl: { $type: "string", $regex: "^https?://" },
-    servingSizeGrams: product.servingSizeGrams,
-    "nutrition.sugarGrams": { $lte: product.nutrition.sugarGrams * 0.75 },
-    "nutrition.proteinGrams": { $gte: product.nutrition.proteinGrams },
+    $or: [
+      {
+        priceSource: "RETAILER",
+        priceSourceUrl: { $type: "string", $regex: "^https?://" },
+      },
+      { priceSource: "ESTIMATE" },
+    ],
+    servingSizeGrams: { $gt: 0 },
+    $expr: {
+      $and: [
+        { $lte: [per100("$nutrition.sugarGrams"), originSugar * 0.75] },
+        { $gte: [per100("$nutrition.proteinGrams"), originProtein] },
+      ],
+    },
   };
   return [
     { $match: filters },
@@ -47,9 +77,24 @@ export function buildSwapPipeline(
             $setUnion: ["$flavorTags", { $literal: product.flavorTags }],
           },
         },
+        pricePer100g: per100("$priceIdr"),
+        sugarPer100g: per100("$nutrition.sugarGrams"),
+        proteinPer100g: per100("$nutrition.proteinGrams"),
+        // selisih harga cuma dihitung kalau dua-duanya harga toko & takarannya sama, biar ga nyesatin
         moneySavedIdr:
           product.priceSource === "RETAILER" && product.priceIdr !== null
-            ? { $subtract: [product.priceIdr, "$priceIdr"] }
+            ? {
+                $cond: [
+                  {
+                    $and: [
+                      { $eq: ["$priceSource", "RETAILER"] },
+                      { $eq: ["$servingSizeGrams", product.servingSizeGrams] },
+                    ],
+                  },
+                  { $subtract: [product.priceIdr, "$priceIdr"] },
+                  null,
+                ],
+              }
             : { $literal: null },
         proteinPerThousandIdr: {
           $cond: [
@@ -79,7 +124,7 @@ export function buildSwapPipeline(
     { $match: { jaccardFlavorSimilarity: { $gte: 0.35 } } },
     {
       $sort: {
-        priceIdr: 1,
+        pricePer100g: 1,
         jaccardFlavorSimilarity: -1,
         proteinPerThousandIdr: -1,
         barcode: 1,
@@ -90,9 +135,9 @@ export function buildSwapPipeline(
       $lookup: {
         from: "products",
         let: {
-          price: "$priceIdr",
-          sugar: "$nutrition.sugarGrams",
-          protein: "$nutrition.proteinGrams",
+          price: "$pricePer100g",
+          sugar: "$sugarPer100g",
+          protein: "$proteinPer100g",
           code: "$barcode",
         },
         pipeline: [
@@ -102,14 +147,14 @@ export function buildSwapPipeline(
               $expr: {
                 $and: [
                   { $ne: ["$barcode", "$$code"] },
-                  { $lte: ["$priceIdr", "$$price"] },
-                  { $lte: ["$nutrition.sugarGrams", "$$sugar"] },
-                  { $gte: ["$nutrition.proteinGrams", "$$protein"] },
+                  { $lte: [per100("$priceIdr"), "$$price"] },
+                  { $lte: [per100("$nutrition.sugarGrams"), "$$sugar"] },
+                  { $gte: [per100("$nutrition.proteinGrams"), "$$protein"] },
                   {
                     $or: [
-                      { $lt: ["$priceIdr", "$$price"] },
-                      { $lt: ["$nutrition.sugarGrams", "$$sugar"] },
-                      { $gt: ["$nutrition.proteinGrams", "$$protein"] },
+                      { $lt: [per100("$priceIdr"), "$$price"] },
+                      { $lt: [per100("$nutrition.sugarGrams"), "$$sugar"] },
+                      { $gt: [per100("$nutrition.proteinGrams"), "$$protein"] },
                     ],
                   },
                 ],
@@ -161,7 +206,17 @@ export function buildSwapPipeline(
         dominated: { $gt: [{ $size: "$dominators" }, 0] },
       },
     },
-    { $unset: ["_id", "dominators", "flavorIntersection", "flavorUnion"] },
+    {
+      $unset: [
+        "_id",
+        "dominators",
+        "flavorIntersection",
+        "flavorUnion",
+        "pricePer100g",
+        "sugarPer100g",
+        "proteinPer100g",
+      ],
+    },
   ];
 }
 /** Jalanin pipeline di atas terus validasi hasilnya pake Zod. */

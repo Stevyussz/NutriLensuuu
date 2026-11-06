@@ -16,6 +16,14 @@ import { scoreNutrition } from "@/core/algorithms/nutrition-scorer";
  * Tabel produk pengganti hasil pipeline Pareto di Mongo (lihat pareto-aggregation.ts).
  * Semua yang tampil di sini udah lolos syarat: gula lebih rendah, protein ga turun, ga "kalah telak" sama kandidat lain.
  */
+const per100 = (
+  p: {
+    servingSizeGrams: number;
+    nutrition: Record<"sugarGrams" | "proteinGrams", number>;
+  },
+  key: "sugarGrams" | "proteinGrams",
+) => (p.nutrition[key] / p.servingSizeGrams) * 100;
+
 export function ParetoSwapMatrix({ analysis }: { analysis: Analysis }) {
   const product = analysis.extractedProductData;
   const selected = analysis.paretoSwaps.filter((s) =>
@@ -34,9 +42,10 @@ export function ParetoSwapMatrix({ analysis }: { analysis: Analysis }) {
     >
       <h2>Pilihan relevan, harga terendah lebih dulu</h2>
       <p className="muted">
-        Kategori sama, gula minimal 25% lebih rendah, protein setara atau lebih
-        tinggi, ukuran sajian sama. Hanya kandidat dengan sumber harga toko yang
-        masuk perbandingan.
+        Kategori sama, gula minimal 25% lebih rendah dan protein setara atau
+        lebih tinggi, dibandingkan per 100 g supaya takaran saji yang beda tetap
+        adil. Harga bertanda estimasi adalah perkiraan, harga di tiap toko bisa
+        berbeda.
       </p>
       <div className="panel">
         <div
@@ -105,7 +114,7 @@ export function ParetoSwapMatrix({ analysis }: { analysis: Analysis }) {
         </div>
         <p className="muted text-sm">
           Skor gizi 0–100 merupakan heuristik aplikasi, bukan skor klinis. Harga
-          tercatat berasal dari sumber toko, bukan jaminan harga atau stok saat
+          adalah perkiraan atau catatan toko, bukan jaminan harga atau stok saat
           ini. Urutan ini hanya mencakup kandidat dalam database.
         </p>
         <details>
@@ -140,7 +149,7 @@ export function ParetoSwapMatrix({ analysis }: { analysis: Analysis }) {
             </div>
           ) : (
             <p className="muted">
-              Belum ada kandidat dengan bukti harga yang memenuhi kecocokan ini.
+              Belum ada kandidat di database yang memenuhi kecocokan ini.
             </p>
           )}
         </details>
@@ -164,11 +173,12 @@ export function ParetoSwapMatrix({ analysis }: { analysis: Analysis }) {
                 {decimal(s.nutrition.proteinGrams)} g
               </p>
               <p className="muted text-sm">
+                {/* dibandingin per 100 g, sama kayak filter di pipeline, soalnya takarannya bisa beda */}
                 {product.nutrition.sugarGrams > 0
-                  ? `Gula turun ${decimal((1 - s.nutrition.sugarGrams / product.nutrition.sugarGrams) * 100)}%. `
+                  ? `Gula per 100 g turun ${decimal((1 - per100(s, "sugarGrams") / per100(product, "sugarGrams")) * 100)}%. `
                   : ""}
                 {product.nutrition.proteinGrams > 0
-                  ? `Protein naik ${decimal((s.nutrition.proteinGrams / product.nutrition.proteinGrams - 1) * 100)}%.`
+                  ? `Protein per 100 g naik ${decimal((per100(s, "proteinGrams") / per100(product, "proteinGrams") - 1) * 100)}%.`
                   : "Persentase protein tidak dihitung karena nilai asal nol."}
               </p>
               <p className="muted text-sm">

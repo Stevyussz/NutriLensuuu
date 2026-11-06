@@ -67,17 +67,24 @@ test("MongoDB 8 pipeline enforces constraints, handles ties, marks domination an
       ]),
     );
     const swaps = await findSmartCandidateSwapsMongo(db, product, 10000);
-    assert.equal(swaps.length, 3);
-    assert.equal(swaps[0].priceIdr, 6000);
+    // produk harga perkiraan (1000) ikut jadi kandidat & malah paling murah
+    assert.equal(swaps.length, 4);
+    assert.equal(swaps[0].priceIdr, 1000);
+    assert.equal(swaps[0].priceSource, "ESTIMATE");
     const noPrice = await findSmartCandidateSwapsMongo(
       db,
       { ...product, priceIdr: null },
       1,
     );
-    assert.equal(noPrice.length, 3);
+    assert.equal(noPrice.length, 4);
     assert.equal(noPrice[0].moneySavedIdr, null);
     assert.equal(swaps.find((s) => s.barcode === "test-a")?.dominated, true);
-    assert.equal(swaps.find((s) => s.barcode === "test-b")?.dominated, false);
+    // test-b kalah sama test-estimate: gizinya sama tapi lebih mahal
+    assert.equal(swaps.find((s) => s.barcode === "test-b")?.dominated, true);
+    assert.equal(
+      swaps.find((s) => s.barcode === "test-estimate")?.dominated,
+      false,
+    );
     assert.equal(
       (
         await findSmartCandidateSwapsMongo(

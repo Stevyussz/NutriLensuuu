@@ -38,11 +38,13 @@ test("Mongo inline fixtures select lowest evidenced prices without a personal bu
         priceSourceUrl: null,
       },
       {
+        // takaran 2x lipat: harga & gizinya juga 2x, jadi per 100 g setara Rp10.000 per takaran asal
         ...candidate,
-        _id: "different-size",
-        barcode: "different-size",
-        priceIdr: 1000,
-        servingSizeGrams: original.servingSizeGrams + 1,
+        _id: "double-size",
+        barcode: "double-size",
+        priceIdr: 20000,
+        servingSizeGrams: original.servingSizeGrams * 2,
+        nutrition: { ...candidate.nutrition, sugarGrams: 16, proteinGrams: 12 },
       },
     ];
     const source = { ...original, priceIdr: null };
@@ -63,8 +65,11 @@ test("Mongo inline fixtures select lowest evidenced prices without a personal bu
       .toArray();
     assert.deepEqual(
       result.map((r) => r.priceIdr),
-      [6000, 7000, 11000],
+      // harga perkiraan ikut masuk, harga "toko" tanpa link sumber tetep ditolak,
+      // dan urutannya pake harga per 100 g, bukan harga per sajian mentah
+      [1000, 6000, 7000, 20000, 11000],
     );
+    assert.equal(result[0].priceSource, "ESTIMATE");
     assert.ok(result.every((r) => r.moneySavedIdr === null));
     assert.equal(result[0].dominated, false);
     assert.equal(result[1].dominated, true);

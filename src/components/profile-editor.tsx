@@ -231,9 +231,10 @@ export function ProfileEditor({
                     </div>
                   </details>
                   <p className="profile-shopping-note muted text-sm">
-                    Pilihan pengganti diurutkan dari harga tercatat terendah
-                    setelah kecocokan label diperiksa. Tidak ada anggaran wajib.
-                    Harga dan stok toko dapat berubah.
+                    Pilihan pengganti diurutkan dari harga per 100 g terendah
+                    setelah kecocokan label diperiksa. Sebagian harga masih
+                    perkiraan. Tidak ada anggaran wajib. Harga dan stok toko
+                    dapat berubah.
                   </p>
                   <div className="profile-actions">
                     <Button

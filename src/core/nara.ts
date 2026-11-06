@@ -57,7 +57,7 @@ export function naraFacts(
       : "Belum ada kecocokan alergi yang terdeteksi oleh pencocokan teks sistem. Ini bukan bukti bebas alergen: komposisi lengkap, peringatan alergen dan risiko kontaminasi silang belum tentu terbaca. Periksa kemasan jika Anda memiliki alergi.",
     decision: `${decision.title} ${decision.meaning || ""} ${decision.action} Ini bantuan mempertimbangkan pembelian, bukan diagnosis atau jaminan aman untuk kondisi medis.`,
     sources:
-      "Buka bagian Sumber produk di hasil ini untuk melihat tautan, tanggal pemeriksaan, dan batas kecocokan. Merek yang cocok belum membuktikan varian atau formulasi sama. Nara memakai angka foto yang tersimpan; penelusuran internet tidak otomatis menggantinya atau memastikan harga dan stok. Pilihan berharga toko diurutkan dari yang terendah setelah kecocokan diperiksa, tanpa anggaran pribadi. Tanpa bukti harga yang sebanding, Nara tidak bisa menyebut produk termurah.",
+      "Buka bagian Sumber produk di hasil ini untuk melihat tautan, tanggal pemeriksaan, dan batas kecocokan. Merek yang cocok belum membuktikan varian atau formulasi sama. Nara memakai angka foto yang tersimpan; penelusuran internet tidak otomatis menggantinya atau memastikan harga dan stok. Pilihan pengganti diurutkan dari harga per 100 g terendah setelah kecocokan diperiksa, tanpa anggaran pribadi. Sebagian harga masih perkiraan, jadi Nara tidak bisa memastikan produk termurah di toko kamu.",
     limits:
       "Nara hanya menjelaskan label yang sedang dibuka dan aturan profil tersimpan. Nara belum tahu seluruh makanan Anda hari ini, diagnosis, dosis obat, atau data produk lain. Untuk data label yang belum terbaca, foto ulang bagian terkait. Pertanyaan di sini tidak disimpan dalam riwayat percakapan.",
   };
