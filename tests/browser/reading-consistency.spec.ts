@@ -83,7 +83,7 @@ test("legacy OCR reconciliation stays consistent across summary, evidence, histo
     "Angka gula berbeda saat dibaca ulang.",
   );
   await page.getByRole("button", { name: "Tanya Nara", exact: true }).click();
-  await page.getByLabel("Pertanyaan tentang label ini").fill("Berapa gula?");
+  await page.getByLabel("Apa yang ingin kamu pahami?").fill("Berapa gula?");
   await page.getByRole("button", { name: "Kirim pertanyaan ke Nara" }).click();
   await expect(page.locator(".nara-answer")).toContainText(
     "Dua pembacaan visual",

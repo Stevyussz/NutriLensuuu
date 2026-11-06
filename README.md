@@ -11,7 +11,7 @@ Tema: **Kesehatan** · Kategori: Web/Mobile Apps (PWA, bisa dipasang di HP).
 - **Ringkasan cepat**: total gula/natrium satu kemasan, setara berapa sendok teh, dan persentase dari batas harian di profil kamu.
 - **Pilihan pengganti**: produk sejenis yang gulanya lebih rendah, protein ≥, dan harga tidak lebih mahal (Pareto). Seluruh penyaringannya dijalankan di MongoDB.
 - **Tanya Nara**: chat untuk pertanyaan lanjutan. Semua angka di jawaban diambil dari perhitungan server, bukan karangan AI.
-- **Kamus bahan** (7.279 entri), **riwayat pribadi**, **profil kesehatan** (alergi, batas gula/natrium), akun opsional.
+- **Kamus bahan** (7.277 entri), **riwayat pribadi**, **profil kesehatan** (alergi, batas gula/natrium), akun opsional.
 
 ## Menjalankan aplikasi
 

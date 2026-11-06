@@ -77,9 +77,21 @@ test("HTTP auth, origin, limits, file signatures, cache personalization and expl
       }),
       "renamed.png",
     );
+    // upload foto ke /api/scan udah ga diterima, foto masuknya lewat /api/extract
     assert.equal(
       (
         await fetch(`${origin}/api/scan`, {
+          method: "POST",
+          headers: { origin, cookie },
+          body: form,
+        })
+      ).status,
+      422,
+    );
+    // file .png palsu harus ketolak dari signature-nya, sebelum nyentuh AI
+    assert.equal(
+      (
+        await fetch(`${origin}/api/extract`, {
           method: "POST",
           headers: { origin, cookie },
           body: form,
