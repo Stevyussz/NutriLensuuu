@@ -11,11 +11,9 @@ import { enforceRequestLimit } from "@/core/security/shared-rate-limiter";
 import {
   assertOrigin,
   apiError,
-  readBytes,
   readJson,
   HttpError,
 } from "@/core/security/http";
-import { validateImage } from "@/core/security/file-validator";
 import { extractWithGemini } from "@/core/ai/gemini-vision";
 import { parseLocalLabelText } from "@/core/ai/local-parser";
 import { analyzeProduct, scanCacheKey } from "@/core/scan-engine";
@@ -26,6 +24,10 @@ const inputSchema = z.union([
   z.object({ product: productSchema }).strict(),
   z.object({ text: z.string().min(20).max(20000) }).strict(),
 ]);
+/**
+ * POST /api/scan: analisis lengkap dari contoh, form label, atau teks label.
+ * Alurnya: cek cache (24 jam) -> kalau ga ada, ekstrak data -> analyzeProduct -> simpen cache & riwayat.
+ */
 export async function POST(request: Request) {
   const started = performance.now();
   try {
@@ -33,91 +35,81 @@ export async function POST(request: Request) {
     const user = await requireUser();
     await enforceRequestLimit(`scan:${user._id}`, 15);
     const db = await getDb();
-    let payload: string | Uint8Array;
-    let product: Product | undefined;
-    let text: string | undefined;
-    let image: { bytes: Uint8Array; mime: string } | undefined;
-    if (
-      request.headers.get("content-type")?.startsWith("multipart/form-data")
-    ) {
-      const bytes = await readBytes(request, 5 * 1024 * 1024 + 65536);
-      const form = await new Request(request.url, {
-        method: "POST",
-        headers: { "content-type": request.headers.get("content-type") ?? "" },
-        body: Buffer.from(bytes),
-      }).formData();
-      const file = form.get("image");
-      if (!(file instanceof File))
-        throw new HttpError(400, "Pilih file gambar label.");
-      payload = new Uint8Array(await file.arrayBuffer());
-      image = { bytes: payload, mime: validateImage(payload) };
+    // Foto ga boleh langsung ke sini. Harus lewat /api/extract dulu, terus user cek & konfirmasi angkanya.
+    // Ditolak di awal biar server ga sempet baca body 5 MB yang ujung-ujungnya dibuang juga.
+    if (request.headers.get("content-type")?.startsWith("multipart/form-data"))
       throw new HttpError(
         422,
         "Pembacaan foto memerlukan tahap tinjau hasil. Gunakan Foto kemasan, lalu cocokkan dan konfirmasi isian sebelum analisis.",
       );
+    let payload: string;
+    let product: Product | undefined;
+    let text: string | undefined;
+    const input = inputSchema.parse(await readJson(request));
+    if ("presetId" in input) {
+      // Contoh analisis: datanya udah di-seed ke DB dengan barcode "case-<id>".
+      payload = `preset:${input.presetId}`;
+      const found = await db
+        .collection("products")
+        .findOne(
+          { barcode: `case-${input.presetId}` },
+          { projection: { _id: 0 } },
+        );
+      if (!found)
+        throw new HttpError(
+          503,
+          "Contoh analisis belum tersedia. Coba lagi atau isi label kemasan Anda.",
+        );
+      product = productSchema.parse(found);
+    } else if ("product" in input) {
+      // Isian form manual. Barcode & sumber sengaja dibikin di server, jadi user
+      // ga bisa nimpa data produk asli cuma dengan ngirim barcode yang sama.
+      const {
+        name,
+        brand,
+        category,
+        priceIdr,
+        servingSizeGrams,
+        flavorTags,
+        nutrition,
+        marketingClaims,
+        orderedIngredients,
+      } = input.product;
+      payload = JSON.stringify({
+        name,
+        brand,
+        category,
+        priceIdr,
+        servingSizeGrams,
+        flavorTags,
+        nutrition,
+        marketingClaims,
+        orderedIngredients,
+      });
+      product = productSchema.parse({
+        ...input.product,
+        barcode: `manual-${createHash("sha256").update(payload).digest("hex").slice(0, 32)}`,
+        source: {
+          kind: "USER_INPUT",
+          url: null,
+          retrievedAt: new Date().toISOString(),
+          note: "Data disalin oleh pengguna dari label, bukan data penyedia yang telah diperiksa. Verifikasi kembali angka dan satuan.",
+        },
+        priceSource: "USER_INPUT",
+        priceSourceUrl: null,
+      });
     } else {
-      const input = inputSchema.parse(await readJson(request));
-      if ("presetId" in input) {
-        payload = `preset:${input.presetId}`;
-        const found = await db
-          .collection("products")
-          .findOne(
-            { barcode: `case-${input.presetId}` },
-            { projection: { _id: 0 } },
-          );
-        if (!found)
-          throw new HttpError(
-            503,
-            "Contoh analisis belum tersedia. Coba lagi atau isi label kemasan Anda.",
-          );
-        product = productSchema.parse(found);
-      } else if ("product" in input) {
-        const {
-          name,
-          brand,
-          category,
-          priceIdr,
-          servingSizeGrams,
-          flavorTags,
-          nutrition,
-          marketingClaims,
-          orderedIngredients,
-        } = input.product;
-        payload = JSON.stringify({
-          name,
-          brand,
-          category,
-          priceIdr,
-          servingSizeGrams,
-          flavorTags,
-          nutrition,
-          marketingClaims,
-          orderedIngredients,
-        });
-        product = productSchema.parse({
-          ...input.product,
-          barcode: `manual-${createHash("sha256").update(payload).digest("hex").slice(0, 32)}`,
-          source: {
-            kind: "USER_INPUT",
-            url: null,
-            retrievedAt: new Date().toISOString(),
-            note: "Data disalin oleh pengguna dari label, bukan data penyedia yang telah diperiksa. Verifikasi kembali angka dan satuan.",
-          },
-          priceSource: "USER_INPUT",
-          priceSourceUrl: null,
-        });
-      } else {
-        text = input.text
-          .normalize("NFKC")
-          .replace(/[ \t]+/g, " ")
-          .trim();
-        if (!/\d/.test(text))
-          throw new HttpError(
-            422,
-            "Sertakan angka informasi gizi dan ukuran sajian. Daftar komposisi saja belum cukup untuk dianalisis.",
-          );
-        payload = text;
-      }
+      // Teks label mentah (hasil copas). Spasi dirapiin dulu biar cache key-nya stabil.
+      text = input.text
+        .normalize("NFKC")
+        .replace(/[ \t]+/g, " ")
+        .trim();
+      if (!/\d/.test(text))
+        throw new HttpError(
+          422,
+          "Sertakan angka informasi gizi dan ukuran sajian. Daftar komposisi saja belum cukup untuk dianalisis.",
+        );
+      payload = text;
     }
     const key = scanCacheKey(payload, user.healthProfile);
     const cached = await db.collection("scan_caches").findOne({
@@ -144,7 +136,7 @@ export async function POST(request: Request) {
           );
       } else {
         try {
-          product = await extractWithGemini({ text, image });
+          product = await extractWithGemini({ text });
         } catch {
           if (text)
             product = parseLocalLabelText(text, `text-${key.slice(0, 32)}`);

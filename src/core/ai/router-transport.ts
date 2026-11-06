@@ -1,5 +1,5 @@
 import { request } from "node:http";
-/** Private filesystem transport: no host TCP listener or published router port. */
+/** Kirim request ke router AI lokal lewat Unix socket, jadi ga perlu buka port TCP tambahan. */
 export function requestViaSocket(
   socketPath: string,
   path: string,

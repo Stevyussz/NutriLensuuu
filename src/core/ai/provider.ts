@@ -24,7 +24,7 @@ export function aiIdentity() {
     : `gemini:${geminiModel()}`;
 }
 
-/** Converts the existing Gemini contract to a plain JSON schema for compatible gateways. */
+/** Ubah schema format Gemini jadi JSON Schema biasa, buat provider lain yang kompatibel OpenAI. */
 export function jsonContract(schema: Schema): Record<string, unknown> {
   const { nullable, type, properties, items, ...rest } = schema;
   const converted: Record<string, unknown> = {
@@ -47,7 +47,10 @@ export function jsonContract(schema: Schema): Record<string, unknown> {
   return converted;
 }
 
-/** Server-only provider access; never returns upstream errors, keys, or raw responses to the browser. */
+/**
+ * Satu-satunya pintu buat manggil AI (Gemini atau gateway kompatibel OpenAI).
+ * Cuma jalan di server. Error asli, API key, dan respons mentah ga pernah dikirim ke browser.
+ */
 export async function generateStructuredJson(
   prompt: string,
   schema: Schema,

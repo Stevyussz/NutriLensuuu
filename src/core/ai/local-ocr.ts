@@ -52,7 +52,7 @@ export async function transcribeLocally(
             { mode: 0o600 },
           );
       } catch {
-        /* Sparse labels may not contain enough text for orientation detection. */
+        /* Label yang tulisannya dikit kadang ga bisa dideteksi arahnya, jadi lanjut aja. */
       }
       try {
         const { stdout } = await execute(
@@ -62,8 +62,8 @@ export async function transcribeLocally(
         );
         output.push(stdout);
       } catch (error) {
-        // Keep a completed first page when the optional second page exceeds
-        // the shared budget. Partial evidence still cannot contradict by absence.
+        // Kalau halaman kedua kelamaan, hasil halaman pertama tetap dipake.
+        // Data yang ga kebaca bukan berarti bertentangan sama hasil vision.
         if (!output.length) throw error;
         break;
       }
@@ -112,8 +112,8 @@ export function reviewFromLocalText(
           (line) => labels[key].test(line) && !/[<>≤≥]|[-−]\s*\d/.test(line),
         )
         .flatMap((line) => {
-          // A quantity must immediately follow its label. Never fish a later number
-          // out of a corrupt row such as `Gula 199 "7 g`.
+          // Angkanya harus langsung setelah nama nutriennya. Jangan comot angka lain
+          // dari baris yang rusak, contoh `Gula 199 "7 g`.
           const rest = line
             .replace(labels[key], "")
             .replace(/^\s*(?:total)?\s*:?\s*/i, "");
@@ -176,7 +176,7 @@ export function reviewFromLocalText(
     ],
   };
 }
-/** Missing local evidence is not a contradiction. Only two explicit, conflicting readings block a value. */
+/** Nilai cuma dianggap konflik kalau dua bacaan sama-sama jelas tapi angkanya beda. Ga kebaca != konflik. */
 export function crossCheckPhoto(
   review: PhotoReview,
   rawText: string,
@@ -233,5 +233,5 @@ export function crossCheckPhoto(
   };
 }
 
-// Retained for compatibility with offline OCR tools; production history uses the vision policy.
+// Masih disimpen buat tool OCR offline & tes. Alur produksi sekarang cuma pake vision.
 export { reconcilePhotoReading } from "./vision-policy";

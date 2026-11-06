@@ -4,7 +4,7 @@ import {
   photoFieldLabel,
   type PhotoReview,
 } from "./vision-contract";
-/** Old OCR disagreements cannot veto a valid saved vision transcription. This does not re-view an old photo. */
+/** Rapihin hasil baca foto (termasuk dari riwayat lama). Catatan konflik OCR lama ga boleh ngebatalin angka vision yang valid. */
 export function reconcilePhotoReading(review: PhotoReview): PhotoReview {
   if (
     review.readingVersion === 3 ||
@@ -39,6 +39,7 @@ const unit = (r: PhotoReview) =>
     ?.match(/(ml|gram|g)\s*$/i)?.[1]
     .toLowerCase()
     .replace("gram", "g");
+/** Bandingin bacaan pertama & bacaan ulang. Kalau angkanya beda, dua-duanya dicatat sebagai konflik, ga dipilih asal. */
 export function compareVisionReadings(
   first: PhotoReview,
   second: PhotoReview,
@@ -63,7 +64,7 @@ export function compareVisionReadings(
         "Ukuran sajian berbeda pada pembacaan visual ulang; foto ulang tabel gizi.",
       ],
     };
-  // If the initial column was unusable, accept a complete independently transcribed column as a unit.
+  // Kalau kolom dari bacaan pertama ga kepake, ambil kolom dari bacaan ulang, tapi satu kolom utuh, jangan dicampur.
   const initialEmpty = nutrientKeys.every((k) => first.nutrition[k] === null);
   if (initialEmpty)
     return {
@@ -153,7 +154,10 @@ export function compareVisionReadings(
     },
   };
 }
-/** At most one extra visual read. No OCR fallback or product-catalogue nutrition. */
+/**
+ * Baca foto, dan kalau angka penting (gula, natrium, takaran saji) belum kebaca, baca ulang SEKALI lagi.
+ * Ga ada fallback ke OCR atau ngambil angka dari katalog, biar angkanya tetap dari foto user.
+ */
 export async function readVisionWithRetry(
   read: (pass: "initial" | "recheck") => Promise<PhotoReview>,
 ): Promise<PhotoReview> {

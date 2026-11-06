@@ -18,6 +18,11 @@ import {
 } from "@/core/scan-photo-limits";
 export const maxDuration = 120;
 
+/**
+ * POST /api/extract: baca 1-6 foto label pake vision AI.
+ * Foto bisa dateng langsung (multipart, di Docker) atau berupa path Blob (di Vercel).
+ * Hasilnya langsung disimpen ke riwayat; kalau nyimpen gagal, hasil baca tetap dikirim.
+ */
 export async function POST(request: Request) {
   try {
     assertOrigin(request);

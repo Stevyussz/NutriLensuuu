@@ -5,8 +5,10 @@ import {
 } from "../db/collections";
 import { HttpError } from "../security/errors";
 
-/** Splits only top-level separators and recursively expands sub-ingredients.
- * @param text Ordered composition, optionally nested in parentheses. O(n*d), depth d<=10.
+/**
+ * Pecah teks komposisi jadi daftar bahan berurutan.
+ * Koma di dalem kurung ga dihitung pemisah, misal "cokelat (gula, kakao)" -> sub-bahannya dibuka rekursif.
+ * Persen yang tertulis (misal "gula 12%") ikut diambil.
  */
 export function parseIngredients(text: string, depth = 0): Ingredient[] {
   if (depth > 10) throw new HttpError(400, "Subkomposisi terlalu dalam.");
@@ -63,14 +65,14 @@ export function parseIngredients(text: string, depth = 0): Ingredient[] {
       functionalCategory: "UNKNOWN" as const,
     }));
 }
-/** Local mode accepts fully declared label data rather than inventing missing nutrition. O(n). */
+/** Mode lokal (tanpa AI) cuma nerima label yang angkanya lengkap. Ga ada yang ditebak. */
 export function parseLocalProduct(input: unknown): Product {
   return productSchema.parse(input);
 }
 
-/** Parses explicit key:value label lines without guessing nutrients or prices.
- * @param text Indonesian labelled lines. @param barcode Stable content identity supplied by caller.
- * O(n) text parsing and ingredient expansion. Missing required facts produce an actionable 422.
+/**
+ * Parser teks label tanpa AI. Formatnya satu field per baris, contoh "Gula: 12".
+ * Kalau ada angka wajib yang ga ada, error 422 dengan pesan field mana yang kurang.
  */
 export function parseLocalLabelText(text: string, barcode: string): Product {
   const fields = new Map(

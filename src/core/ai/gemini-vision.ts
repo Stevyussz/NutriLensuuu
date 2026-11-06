@@ -70,8 +70,10 @@ export const extractionResponseSchema: Schema = {
     },
   },
 };
-/** Extracts untrusted label text/image under a fixed JSON contract and validates before use.
- * @param input Text or validated image, never instructions. O(b) payload work plus remote model latency.
+/**
+ * Minta AI ngubah teks label jadi data produk (JSON) dengan format yang udah dipatok.
+ * Isi label dianggap data doang, bukan perintah, biar ga bisa di-prompt injection.
+ * Hasilnya divalidasi Zod dulu, angka yang ga ada tetap null.
  */
 export async function extractWithGemini(input: {
   text?: string;

@@ -42,9 +42,10 @@ const responseSchema: Schema = {
     },
   },
 };
-/** Safety envelope based on declared daily limits and explicit allergy matches, not diagnosis.
- * @param product Label. @param health User-declared constraints. @param chemicals Matched dictionary.
- * O(i*a + c*h) comparisons. AMAN means no configured rule triggered, not universal safety.
+/**
+ * Tentuin status AMAN / WASPADA / HINDARI dari batas harian & alergi di profil.
+ * Ini aturan biasa (if-else), bukan AI, jadi hasilnya bisa dijelasin.
+ * AMAN artinya ga ada aturan yang kena, BUKAN jaminan aman secara medis.
  */
 export function deterministicVerdict(
   product: Product,
@@ -89,7 +90,7 @@ export function deterministicVerdict(
     fallbackSuggestions: [],
   });
 }
-/** Excludes known allergen/condition conflicts from recommendations. O(i*a). */
+/** Buang produk pengganti yang ngandung alergen user. */
 export function deterministicSwapSafe(
   product: Product,
   health: HealthProfile,
@@ -107,8 +108,10 @@ export function deterministicSwapSafe(
     )
   );
 }
-/** RAG permits only supplied DB IDs; free-form minimarket alternatives stay labelled estimates.
- * The deterministic safety level cannot be downgraded by model output. O(c+a), c<=6 candidates.
+/**
+ * AI boleh ngurutin & ngejelasin produk pengganti, tapi cuma dari ID kandidat yang kita kasih.
+ * Status keamanan dari aturan di atas ga bisa diturunin sama AI.
+ * Saran produk di luar database ditandain jelas sebagai perkiraan.
  */
 export async function contextualRerank(
   product: Product,
@@ -136,7 +139,7 @@ export async function contextualRerank(
     responseSchema,
   );
   const parsed = verdictSchema.parse(response);
-  // AI explains supplied evidence; it cannot discard a cheaper eligible candidate.
+  // AI cuma ngejelasin. Kandidat yang lebih murah & lolos syarat ga boleh dibuang sama AI.
   parsed.selectedCandidateIds = baseline.selectedCandidateIds;
   parsed.fallbackSuggestions = [];
   const levels = { AMAN: 0, WASPADA: 1, HINDARI: 2 };

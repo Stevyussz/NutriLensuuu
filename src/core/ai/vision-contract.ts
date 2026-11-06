@@ -20,6 +20,7 @@ const fieldLabels: Record<string, string> = {
   basisText: "Judul kolom gizi",
   ingredientsText: "Komposisi",
 };
+/** Nama field yang ramah dibaca user, buat pesan "bagian yang belum terbaca". */
 export function photoFieldLabel(field: string): string {
   return (
     fieldLabels[field.replace(/^nutritionText\./, "")] ??
@@ -127,6 +128,7 @@ export const photoReviewSchema = z
 export type PhotoReview = z.infer<typeof photoReviewSchema>;
 export type PhotoTranscription = z.infer<typeof photoTranscriptionSchema>;
 
+/** Ambil angka + satuan dari teks kayak "1,5 g" (koma desimal ala Indonesia juga dimengerti). */
 function quantity(text: string | null): { value: number; unit: string } | null {
   if (!text) return null;
   const match = text
@@ -140,7 +142,7 @@ function quantity(text: string | null): { value: number; unit: string } | null {
     : null;
 }
 
-/** Converts only explicit quantities in a declared table column. Unknowns remain null. */
+/** Ubah teks hasil vision ("1,5 g", "90 mg") jadi angka. Cuma yang jelas tertulis, sisanya tetap null. */
 export function normalizePhotoTranscription(
   input: unknown,
   images: { width: number; height: number }[],
