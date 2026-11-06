@@ -69,6 +69,7 @@ export function AnalysisResult({
             result={result}
             health={health}
             onSwaps={() => onDetail("swaps")}
+            onSugar={() => onDetail("sugar")}
           />
         )}
         <nav className="result-navigation" aria-label="Telusuri hasil analisis">

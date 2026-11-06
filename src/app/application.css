@@ -1989,3 +1989,23 @@ body:has(.dashboard-main) .sugar-split-note button.text-link {
   cursor: pointer;
   min-height: 44px;
 }
+body:has(.dashboard-main) .sugar-split-inline {
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  border-left: 4px solid var(--accent);
+  border-radius: 4px;
+  background: var(--citron);
+  font-size: 15px;
+  line-height: 1.5;
+}
+body:has(.dashboard-main) .sugar-split-inline button.text-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}

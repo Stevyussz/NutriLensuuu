@@ -39,5 +39,12 @@ export function quickSummary(result: Analysis, health: HealthProfile) {
       : unknown
         ? `${unknown} bahan belum dikenali. Detailnya ada di Komposisi.`
         : "Penilaian mengikuti batas dan alergi pada profil, bukan jaminan keamanan medis.";
-  return { title, action, reason, sugarPercent, sodiumPercent };
+  return {
+    title,
+    action,
+    reason,
+    sugarPercent,
+    sodiumPercent,
+    allergyMatch: allergies.length > 0,
+  };
 }

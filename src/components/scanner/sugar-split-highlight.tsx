@@ -1,24 +1,39 @@
-import type { photoCompositionMetrics } from "@/core/photo-ingredients";
+import { useId } from "react";
+import type { z } from "zod";
+import type { splittingSchema } from "@/core/analysis-schema";
 import { decimal } from "@/core/utils";
 
-type Metrics = NonNullable<ReturnType<typeof photoCompositionMetrics>>;
+// Dipake di dua tempat: hasil foto dan hasil analisis (contoh/label manual).
+// Cukup butuh field yang ini aja, jadi dua-duanya bisa ngoper datanya langsung.
+type Splitting = Pick<
+  z.infer<typeof splittingSchema>,
+  | "weightedIngredients"
+  | "consolidatedRank"
+  | "sugarCount"
+  | "isSugarSplittingDetected"
+  | "totalEstimatedSugarWeight"
+  | "firstIngredientWeight"
+>;
 
 /**
- * Temuan utama BongkarLabel, ditaruh paling atas di hasil foto.
+ * Temuan utama BongkarLabel, ditaruh paling atas di hasil.
  * Produsen kadang mecah gula jadi beberapa nama (gula, sirup glukosa, maltodekstrin, dll)
  * biar masing-masing keliatan kecil dan ga nongol di urutan pertama komposisi.
  * Di sini semua sumber gula digabung, terus kita liat gabungannya naik ke urutan berapa.
  * Kalau sumber gulanya cuma satu atau ga ada, komponen ini ga muncul sama sekali.
  */
 export function SugarSplitHighlight({
-  metrics,
+  splitting,
   onOpen,
+  compact = false,
 }: {
-  metrics: Metrics | null;
+  splitting: Splitting | null | undefined;
   onOpen: () => void;
+  /** Versi satu paragraf buat ditaruh di dalem kartu ringkasan, biar halaman di HP ga kepanjangan. */
+  compact?: boolean;
 }) {
-  if (!metrics || metrics.splitting.sugarCount < 2) return null;
-  const { splitting } = metrics;
+  const titleId = useId();
+  if (!splitting || splitting.sugarCount < 2) return null;
   const names = splitting.weightedIngredients
     .filter((item) => item.functionalCategory === "HIDDEN_SUGAR")
     .map((item) => item.rawName);
@@ -29,15 +44,34 @@ export function SugarSplitHighlight({
   const mergedRank =
     splitting.consolidatedRank.find((item) => item.isSugar)?.rank ?? null;
   const detected = splitting.isSugarSplittingDetected;
+  if (compact) {
+    if (!detected) return null;
+    return (
+      <p className="sugar-split-inline">
+        <strong>Gula dipecah jadi {names.length} nama</strong> (
+        {names.join(", ")}).
+        {mergedRank !== null && mergedRank < firstSugarRank && (
+          <>
+            {" "}
+            Kalau digabung, gula naik dari urutan #{firstSugarRank} ke{" "}
+            <strong>urutan #{mergedRank}</strong>.
+          </>
+        )}{" "}
+        <button type="button" className="text-link" onClick={onOpen}>
+          Lihat urutannya
+        </button>
+      </p>
+    );
+  }
   return (
     <section
       className={`sugar-split-highlight${detected ? " is-detected" : ""}`}
-      aria-labelledby="sugar-split-title"
+      aria-labelledby={titleId}
     >
       <p className="sugar-split-kicker">
         {detected ? "Temuan utama" : "Sumber gula"}
       </p>
-      <h2 id="sugar-split-title">
+      <h2 id={titleId}>
         {detected
           ? `Gula dipecah jadi ${names.length} nama`
           : `Ada ${names.length} nama sumber gula`}

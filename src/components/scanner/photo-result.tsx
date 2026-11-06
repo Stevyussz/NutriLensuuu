@@ -120,7 +120,7 @@ export function PhotoResult({
                 baru penjelasan & disclaimer di bawah (dilipat). Biar orang yang
                 lagi berdiri di depan rak langsung dapet intinya. */}
             <SugarSplitHighlight
-              metrics={compositionMetrics}
+              splitting={compositionMetrics?.splitting}
               onOpen={() => onDetail("sugar")}
             />
             <div className="photo-result-actions">

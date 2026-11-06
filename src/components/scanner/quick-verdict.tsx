@@ -3,15 +3,18 @@ import type { Analysis } from "@/core/analysis-schema";
 import type { HealthProfile } from "@/core/db/collections";
 import { quickSummary } from "@/core/quick-summary";
 import { decimal } from "@/core/utils";
+import { SugarSplitHighlight } from "./sugar-split-highlight";
 /** Ringkasan cepat buat hasil analisis lengkap: status, angka utama, dan tombol ke pilihan pengganti. */
 export function QuickVerdict({
   result,
   health,
   onSwaps,
+  onSugar,
 }: {
   result: Analysis;
   health: HealthProfile;
   onSwaps: () => void;
+  onSugar: () => void;
 }) {
   const summary = quickSummary(result, health);
   const p = result.extractedProductData;
@@ -26,7 +29,17 @@ export function QuickVerdict({
     >
       <h3 id="quick-title">{summary.title}</h3>
       <p className="quick-action">{summary.action}</p>
-      <p className="quick-reason">{summary.reason}</p>
+      {/* Kalau gulanya kepecah, itu temuan utamanya: tampilin jelas, jangan cuma "N sumber gula ditemukan". */}
+      {result.splittingAnalysis.isSugarSplittingDetected &&
+      !summary.allergyMatch ? (
+        <SugarSplitHighlight
+          splitting={result.splittingAnalysis}
+          onOpen={onSugar}
+          compact
+        />
+      ) : (
+        <p className="quick-reason">{summary.reason}</p>
+      )}
       <dl className="quick-numbers">
         <div>
           <dt>Gula / sajian</dt>
