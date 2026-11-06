@@ -112,14 +112,21 @@ export function HistoryExplorer() {
                     WIB{item.illustrative ? " · Contoh ilustratif" : ""}
                   </p>
                   <h2>
-                    <Link href={`/scanner?history=${item.id}`}>
-                      {item.name}
-                    </Link>
+                    {/* baris versi lama ga bisa dibuka, jadi ga usah dikasih link */}
+                    {item.legacy ? (
+                      item.name
+                    ) : (
+                      <Link href={`/scanner?history=${item.id}`}>
+                        {item.name}
+                      </Link>
+                    )}
                   </h2>
                   <p className={`status status-${item.status}`}>
-                    {item.kind === "PHOTO"
-                      ? "Bacaan foto · dapat dikoreksi"
-                      : profileStatusLabels[item.status]}
+                    {item.legacy
+                      ? "Format lama · hapus lalu scan ulang"
+                      : item.kind === "PHOTO"
+                        ? "Bacaan foto · dapat dikoreksi"
+                        : profileStatusLabels[item.status]}
                   </p>
                   <p className="muted text-sm">
                     Per sajian: gula{" "}
@@ -133,12 +140,14 @@ export function HistoryExplorer() {
                   </p>
                 </div>
                 <div className="history-actions">
-                  <Link
-                    className="button button-secondary"
-                    href={`/scanner?history=${item.id}`}
-                  >
-                    Baca hasil
-                  </Link>
+                  {!item.legacy && (
+                    <Link
+                      className="button button-secondary"
+                      href={`/scanner?history=${item.id}`}
+                    >
+                      Baca hasil
+                    </Link>
+                  )}
                   {deleting === item.id ? (
                     <>
                       <span>Hapus hasil ini?</span>

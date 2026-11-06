@@ -5,7 +5,66 @@ import { getDb } from "@/core/db/client";
 import { requireUser } from "@/core/security/session";
 import { apiError, HttpError } from "@/core/security/http";
 import { photoDisplayName } from "@/core/photo-decision";
-import { historyListSchema } from "@/core/history-schema";
+import {
+  historyItemSchema,
+  historyListSchema,
+  type HistoryItem,
+} from "@/core/history-schema";
+import type { Document } from "mongodb";
+
+/**
+ * Ubah satu baris riwayat dari DB jadi item buat list.
+ * Format data udah beberapa kali berubah, jadi baris lama bisa aja ga lolos
+ * validasi. Dulu satu baris rusak bikin SATU halaman riwayat error semua.
+ * Sekarang baris yang rusak tetap muncul (ditandai `legacy`) biar bisa dihapus.
+ */
+function toHistoryItem(row: Document): HistoryItem {
+  const id = row._id.toHexString();
+  const createdAt =
+    row.createdAt instanceof Date
+      ? row.createdAt.toISOString()
+      : new Date(0).toISOString();
+  try {
+    if (row.photoResult) {
+      const photo = reconcilePhotoReading(
+        photoReviewSchema.parse(row.photoResult),
+      );
+      return historyItemSchema.parse({
+        id,
+        createdAt,
+        kind: "PHOTO",
+        name: photoDisplayName(photo),
+        status: "WASPADA",
+        sugarGrams: photo.nutrition.sugarGrams,
+        sodiumMg: photo.nutrition.sodiumMg,
+        illustrative: false,
+      });
+    }
+    const product = row.result.extractedProductData;
+    return historyItemSchema.parse({
+      id,
+      createdAt,
+      kind: "ANALYSIS",
+      name: product.name,
+      status: row.result.aiVerdict.medicalStatus,
+      sugarGrams: product.nutrition.sugarGrams,
+      sodiumMg: product.nutrition.sodiumMg,
+      illustrative: product.source.kind === "ILLUSTRATIVE_CASE",
+    });
+  } catch {
+    return {
+      id,
+      createdAt,
+      kind: row.photoResult ? "PHOTO" : "ANALYSIS",
+      name: "Hasil dari versi lama aplikasi",
+      status: "WASPADA",
+      sugarGrams: null,
+      sodiumMg: null,
+      illustrative: false,
+      legacy: true,
+    };
+  }
+}
 export async function GET(request: Request) {
   try {
     const user = await requireUser();
@@ -14,28 +73,19 @@ export async function GET(request: Request) {
     const search = (new URL(request.url).searchParams.get("q") ?? "").trim();
     if (search.length > 120)
       throw new HttpError(400, "Pencarian riwayat maksimal 120 karakter.");
+    // Karakter regex di-escape dulu, biar input kayak "(" atau ".*" dicari apa adanya
+    // dan ga bisa dipake buat bikin query regex yang berat.
+    const pattern = {
+      $regex: search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+      $options: "i",
+    };
     const filter = {
       userId: user._id,
       ...(search && {
         $or: [
-          {
-            "result.extractedProductData.name": {
-              $regex: search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
-              $options: "i",
-            },
-          },
-          {
-            "photoResult.name": {
-              $regex: search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
-              $options: "i",
-            },
-          },
-          {
-            "photoResult.brand": {
-              $regex: search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
-              $options: "i",
-            },
-          },
+          { "result.extractedProductData.name": pattern },
+          { "photoResult.name": pattern },
+          { "photoResult.brand": pattern },
         ],
       }),
     };
@@ -60,30 +110,9 @@ export async function GET(request: Request) {
       .skip((page - 1) * 8)
       .limit(8)
       .toArray();
-    for (const row of rows)
-      if (row.photoResult)
-        row.photoResult = reconcilePhotoReading(
-          photoReviewSchema.parse(row.photoResult),
-        );
     return NextResponse.json(
       historyListSchema.parse({
-        items: rows.map((r) => ({
-          id: r._id.toHexString(),
-          createdAt: r.createdAt.toISOString(),
-          kind: r.photoResult ? "PHOTO" : "ANALYSIS",
-          name: r.photoResult
-            ? photoDisplayName(r.photoResult)
-            : r.result.extractedProductData.name,
-          status: r.photoResult ? "WASPADA" : r.result.aiVerdict.medicalStatus,
-          sugarGrams: r.photoResult
-            ? r.photoResult.nutrition.sugarGrams
-            : r.result.extractedProductData.nutrition.sugarGrams,
-          sodiumMg: r.photoResult
-            ? r.photoResult.nutrition.sodiumMg
-            : r.result.extractedProductData.nutrition.sodiumMg,
-          illustrative:
-            r.result?.extractedProductData.source.kind === "ILLUSTRATIVE_CASE",
-        })),
+        items: rows.map(toHistoryItem),
         page,
         pages,
         total,

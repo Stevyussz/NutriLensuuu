@@ -3,7 +3,10 @@ import { createHash } from "node:crypto";
 import type { Db, ObjectId } from "mongodb";
 import { photoReviewSchema, type PhotoReview } from "../ai/vision-contract";
 import { healthSchema, type HealthProfile } from "./collections";
-/** Store label facts, not photos. A draft stays explicitly identified as an OCR reading. */
+/**
+ * Simpen hasil baca foto ke riwayat (angkanya aja, fotonya ga).
+ * Abis nyimpen, riwayat user dipotong biar maksimal 100 baris.
+ */
 export async function savePhotoHistory(
   db: Db,
   userId: ObjectId,

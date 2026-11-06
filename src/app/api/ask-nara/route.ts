@@ -15,11 +15,17 @@ import { enforceRequestLimit } from "@/core/security/shared-rate-limiter";
 import { naraRequestSchema } from "@/core/nara-schema";
 import { estimatePhotoPrice } from "@/core/price-estimate";
 import { askNara } from "@/core/nara";
+import { legacyHistoryError } from "@/core/history-schema";
 import {
   findPhotoAlternatives,
   alternativePriceProduct,
 } from "@/core/photo-alternatives";
 export const maxDuration = 120;
+/**
+ * POST /api/ask-nara: chat "Tanya Nara" soal hasil scan.
+ * Datanya diambil dari riwayat milik user sendiri (bukan dari body request), jadi fakta yang
+ * dikasih ke AI ga bisa dipalsuin. Alternatif & harga cuma dicari kalau pertanyaannya nyinggung itu.
+ */
 export async function POST(request: Request) {
   try {
     assertOrigin(request);
@@ -36,10 +42,13 @@ export async function POST(request: Request) {
         404,
         "Bacaan foto tidak ditemukan. Buka hasil scan Anda kembali.",
       );
-    const review = reconcilePhotoReading(
-      photoReviewSchema.parse(row.photoResult),
-    );
-    const health = healthSchema.parse(row.healthProfile);
+    // Riwayat format lama -> kasih pesan jelas, jangan error format umum.
+    const parsedPhoto = photoReviewSchema.safeParse(row.photoResult);
+    const parsedHealth = healthSchema.safeParse(row.healthProfile);
+    if (!parsedPhoto.success || !parsedHealth.success)
+      throw legacyHistoryError();
+    const review = reconcilePhotoReading(parsedPhoto.data);
+    const health = parsedHealth.data;
     const wantsAlternatives =
       input.purpose === "chat" &&
       /alternatif|pengganti|rekomend|produk lain|lebih baik|pilih|ganti|dibeli|beli/i.test(

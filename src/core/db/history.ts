@@ -1,7 +1,10 @@
 import type { Db, ObjectId } from "mongodb";
 import { analysisSchema, type Analysis } from "../analysis-schema";
 import { healthSchema, type HealthProfile } from "./collections";
-/** History is owned by a user, independent of expiring/shared calculation caches. Photos are never stored. */
+/**
+ * Simpen hasil analisis ke riwayat user. Kombinasi label+profil yang sama cuma di-update, bukan dobel.
+ * Riwayat dibatesin 100 per user, sisanya yang paling lama dihapus. Fotonya sendiri ga pernah disimpen.
+ */
 export async function saveScanHistory(
   db: Db,
   userId: ObjectId,
@@ -9,19 +12,17 @@ export async function saveScanHistory(
   result: Analysis,
   health: HealthProfile,
 ) {
-  await db
-    .collection("scan_history")
-    .updateOne(
-      { userId, cacheKey },
-      {
-        $set: {
-          result: analysisSchema.parse(result),
-          healthProfile: healthSchema.parse(health),
-          createdAt: new Date(),
-        },
+  await db.collection("scan_history").updateOne(
+    { userId, cacheKey },
+    {
+      $set: {
+        result: analysisSchema.parse(result),
+        healthProfile: healthSchema.parse(health),
+        createdAt: new Date(),
       },
-      { upsert: true },
-    );
+    },
+    { upsert: true },
+  );
   const overflow = await db
     .collection("scan_history")
     .find({ userId }, { projection: { _id: 1 } })
