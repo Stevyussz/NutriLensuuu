@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { requestApi, successSchema } from "@/core/browser-api";
 import { Button } from "./ui/button";
 import { authDestination } from "@/core/security/auth-input";
+/** Tombol "Mulai" di beranda: bikin sesi tamu (kalau belum ada) terus masuk ke halaman scan. */
 export function StartAnalysis({
   compact = false,
   label = "Scan label",

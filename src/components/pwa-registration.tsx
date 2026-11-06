@@ -8,7 +8,7 @@ export function PwaRegistration() {
       !("serviceWorker" in navigator)
     )
       return;
-    // A failed registration must never block the scanner or authentication.
+    // Kalau service worker gagal daftar ya udah, app-nya tetap harus bisa dipake.
     void navigator.serviceWorker
       .register("/sw.js", {
         scope: "/",

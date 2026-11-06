@@ -6,6 +6,10 @@ import { assertOrigin, apiError, readJson } from "@/core/security/http";
 import { enforceRequestLimit } from "@/core/security/shared-rate-limiter";
 import { getDb } from "@/core/db/client";
 import { savePhotoHistory } from "@/core/db/photo-history";
+/**
+ * POST /api/photo-summary: simpen hasil foto yang udah dikoreksi user.
+ * Angkanya dari user sendiri dan cuma masuk ke riwayat dia, ga masuk ke data pembanding.
+ */
 export async function POST(request: Request) {
   try {
     assertOrigin(request);

@@ -1,5 +1,6 @@
 import { getDb } from "@/core/db/client";
 import { getDataStatus } from "@/core/db/data-status";
+/** Status kesegaran data (kapan terakhir diperbarui, gagal/nggak). Ditandain kalau datanya udah basi. */
 export async function DataFreshness({
   compact = false,
 }: {

@@ -28,9 +28,7 @@ export const ingredientFunctionLabels: Record<
   UNKNOWN: "Fungsi belum dipetakan",
 };
 
-/** Gives a readable browser/platform hint from user-supplied metadata, never verified identity.
- * @param agent Stored user-agent string. O(n) matching against a fixed set of patterns.
- */
+/** Ubah user-agent jadi tulisan yang gampang dibaca (misal "Chrome di Android") buat daftar perangkat. Cuma perkiraan, bisa dipalsuin. */
 export function deviceDescription(agent: string): string {
   const browser = /Edg\//.test(agent)
     ? "Microsoft Edge"

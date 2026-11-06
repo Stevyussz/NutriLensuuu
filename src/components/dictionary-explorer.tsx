@@ -7,6 +7,7 @@ import { Button } from "./ui/button";
 import { IngredientAliases } from "./ingredient-aliases";
 import { ingredientFunctionLabels } from "@/core/presentation";
 import { ChemicalEvidence } from "./chemical-evidence";
+/** Halaman Kamus bahan: cari nama bahan/kode E, 6 hasil per halaman. Klik buat liat fungsi & sumbernya. */
 export function DictionaryExplorer() {
   const [query, setQuery] = useState("");
   const [draft, setDraft] = useState("");

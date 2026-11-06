@@ -7,7 +7,7 @@ export const presetIds = [
   "kopi-aren",
   "keripik-keju",
 ] as const;
-/** Illustrative competition fixtures, explicitly separate from real retail catalogue. O(1), five fixed cases. */
+/** 5 contoh produk fiktif buat tab "Contoh analisis". Dipisah dari katalog asli & ga ngewakilin merek mana pun. */
 export function presetProducts(): Product[] {
   const cases = [
     {
@@ -94,7 +94,7 @@ export function presetProducts(): Product[] {
         kind: "ILLUSTRATIVE_CASE",
         url: null,
         retrievedAt: "2026-10-15T00:00:00.000Z",
-          note: "Contoh ilustratif untuk mempelajari pembacaan label, bukan data merek/produk riil. Harga, resep dan gizi adalah data contoh.",
+        note: "Contoh ilustratif untuk mempelajari pembacaan label, bukan data merek/produk riil. Harga, resep dan gizi adalah data contoh.",
       },
       priceSource: "ESTIMATE",
       priceSourceUrl: null,

@@ -1,5 +1,5 @@
 import type { Ingredient } from "../db/collections";
-/** Conservative ingredient-based NOVA heuristic. @param ingredients Dictionary-enriched label. O(n) time, O(1) space. */
+/** Tebak golongan NOVA (1-4, seberapa "diolah" makanannya) dari bahan-bahan di komposisi. Sengaja hati-hati, ini heuristik bukan fakta pabrik. */
 export function classifyNovaGroup(ingredients: Ingredient[]): 1 | 2 | 3 | 4 {
   if (
     ingredients.some(

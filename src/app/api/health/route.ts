@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/core/db/client";
 export const dynamic = "force-dynamic";
+/** GET /api/health: buat healthcheck Docker. 200 kalau DB bisa di-ping, 503 kalau ga. */
 export async function GET() {
   try {
     await (await getDb()).command({ ping: 1 });

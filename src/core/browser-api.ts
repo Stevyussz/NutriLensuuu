@@ -1,4 +1,9 @@
 import { z } from "zod";
+/**
+ * Helper fetch buat semua panggilan API dari browser.
+ * Kalau error, pesan dari server yang dilempar (udah bahasa Indonesia).
+ * Kalau sukses, respons divalidasi pake schema Zod biar UI ga nerima data aneh.
+ */
 export async function requestApi<T>(
   path: string,
   schema: z.ZodType<T, z.ZodTypeDef, unknown>,

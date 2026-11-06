@@ -17,6 +17,7 @@ import {
 } from "@/core/scan-uploads";
 import { MAX_SCAN_PHOTO_BYTES } from "@/core/scan-photo-limits";
 
+/** GET /api/scan-uploads: kasih tau browser apakah upload ke Blob aktif + ID pemilik buat nama folder. */
 export async function GET() {
   try {
     const user = await requireUser();
@@ -50,16 +51,12 @@ export async function POST(request: Request) {
         if (!isOwnedUploadPath(pathname, owner))
           throw new HttpError(403, "Lokasi unggahan tidak diizinkan.");
         const validUntil = Date.now() + 5 * 60000;
-        await (
-          await getDb()
-        )
-          .collection<ScanUpload>("scan_uploads")
-          .insertOne({
-            _id: pathname,
-            owner,
-            expiresAt: new Date(validUntil + 60000),
-            state: "issued",
-          });
+        await (await getDb()).collection<ScanUpload>("scan_uploads").insertOne({
+          _id: pathname,
+          owner,
+          expiresAt: new Date(validUntil + 60000),
+          state: "issued",
+        });
         return {
           allowedContentTypes: ["image/jpeg", "image/png", "image/webp"],
           maximumSizeInBytes: MAX_SCAN_PHOTO_BYTES,
@@ -77,6 +74,7 @@ export async function POST(request: Request) {
   }
 }
 
+/** DELETE /api/scan-uploads: hapus foto yang udah ga dipake (misal user batal scan). */
 export async function DELETE(request: Request) {
   try {
     assertOrigin(request);

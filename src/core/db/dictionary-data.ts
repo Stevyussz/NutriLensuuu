@@ -16,26 +16,38 @@ const groups: {
   {
     category: "HIDDEN_SUGAR",
     entries: [
-      ["sukrosa", "", "gula|sugar|sucrose|gula pasir"],
-      ["dekstrosa", "", "dextrose|glukosa|glucose"],
-      ["fruktosa", "", "fructose"],
-      ["sirup glukosa", "", "glucose syrup|sirup gula"],
+      [
+        "sukrosa",
+        "",
+        "gula|sugar|sucrose|gula pasir|gula rafinasi|gula kristal putih",
+      ],
+      ["dekstrosa", "", "dextrose|glukosa|glucose|dekstrosa monohidrat"],
+      ["fruktosa", "", "fructose|fruktosa kristal"],
+      [
+        "sirup glukosa",
+        "",
+        "glucose syrup|sirup gula|sirup glukosa padat|glukosa cair|corn syrup",
+      ],
       [
         "sirup jagung tinggi fruktosa",
         "",
-        "high fructose corn syrup|hfcs|sirup fruktosa",
+        "high fructose corn syrup|hfcs|sirup fruktosa|sirup jagung fruktosa tinggi",
       ],
-      ["maltosa", "", "maltose"],
-      ["gula invert", "", "invert sugar"],
-      ["gula aren", "", "palm sugar|gula kelapa"],
-      ["gula tebu", "", "cane sugar"],
-      ["madu", "", "honey"],
+      ["maltosa", "", "maltose|sirup maltosa"],
+      ["gula invert", "", "invert sugar|sirup gula invert"],
+      ["gula aren", "", "palm sugar|gula kelapa|gula nira|coconut sugar"],
+      ["gula tebu", "", "cane sugar|sari tebu"],
+      ["madu", "", "honey|madu bubuk"],
       ["molase", "", "molasses|tetes tebu"],
-      ["sirup beras", "", "rice syrup"],
-      ["sirup malt", "", "malt syrup"],
-      ["konsentrat jus buah", "", "fruit juice concentrate"],
-      ["gula merah", "", "brown sugar"],
-      ["sirup agave", "", "agave syrup"],
+      ["sirup beras", "", "rice syrup|brown rice syrup"],
+      ["sirup malt", "", "malt syrup|ekstrak malt"],
+      [
+        "konsentrat jus buah",
+        "",
+        "fruit juice concentrate|konsentrat sari buah",
+      ],
+      ["gula merah", "", "brown sugar|gula jawa"],
+      ["sirup agave", "", "agave syrup|agave nectar"],
       ["sirup maple", "", "maple syrup"],
       ["gula batu", "", "rock sugar"],
     ],
@@ -47,11 +59,11 @@ const groups: {
   {
     category: "SODIUM_ADDITIVE",
     entries: [
-      ["garam", "", "salt|natrium klorida|sodium chloride"],
+      ["garam", "", "salt|natrium klorida|sodium chloride|garam dapur"],
       [
         "mononatrium glutamat",
         "INS 621",
-        "msg|monosodium glutamate|mononatrium glutamat ins 621|e621|penyedap rasa",
+        "msg|monosodium glutamate|mononatrium glutamat ins 621|e621|penyedap rasa|vetsin|mecin|mononatrium l-glutamat",
       ],
       ["dinatrium inosinat", "INS 631", "disodium inosinate|e631"],
       ["dinatrium guanilat", "INS 627", "disodium guanylate|e627"],
@@ -60,9 +72,13 @@ const groups: {
         "INS 635",
         "disodium ribonucleotides|e635|penguat rasa ins 635",
       ],
-      ["natrium bikarbonat", "INS 500", "sodium bicarbonate|e500|soda kue"],
-      ["natrium sitrat", "INS 331", "sodium citrate|e331"],
-      ["natrium fosfat", "INS 339", "sodium phosphate|e339"],
+      [
+        "natrium bikarbonat",
+        "INS 500",
+        "sodium bicarbonate|e500|soda kue|baking soda|pengembang natrium bikarbonat",
+      ],
+      ["natrium sitrat", "INS 331", "sodium citrate|e331|trinatrium sitrat"],
+      ["natrium fosfat", "INS 339", "sodium phosphate|e339|natrium polifosfat"],
     ],
     explanation:
       "Bahan yang mengandung natrium. Untuk pembatasan natrium, periksa total mg natrium per sajian dan jumlah sajian; keberadaan kode INS sendiri tidak membuktikan bahaya.",
@@ -123,10 +139,18 @@ const groups: {
     category: "EMULSIFIER",
     entries: [
       ["lesitin", "INS 322", "lecithin|lesitin kedelai|soy lecithin|e322"],
-      ["mono dan digliserida", "INS 471", "mono- and diglycerides|e471"],
+      [
+        "mono dan digliserida",
+        "INS 471",
+        "mono- and diglycerides|e471|pengemulsi nabati",
+      ],
       ["polisorbat 80", "INS 433", "polysorbate 80|e433"],
-      ["karagenan", "INS 407", "carrageenan|e407"],
-      ["gom xanthan", "INS 415", "xanthan gum|e415"],
+      [
+        "karagenan",
+        "INS 407",
+        "carrageenan|e407|ekstrak rumput laut|eucheuma cottonii",
+      ],
+      ["gom xanthan", "INS 415", "xanthan gum|e415|gom xantan"],
       ["karboksimetil selulosa", "INS 466", "carboxymethyl cellulose|cmc|e466"],
       ["pektin", "INS 440", "pectin|e440"],
     ],
@@ -180,7 +204,7 @@ const groups: {
     source: dietSource,
   },
 ];
-/** Builds normalized, source-attributed dictionary entries. O(e+a) entries and aliases. */
+/** Bikin entri kamus dari data Open Food Facts, lengkap sama sumbernya. */
 export function dictionaryData(): Chemical[] {
   const gi: Record<string, number> = {
     sukrosa: 65,
@@ -213,8 +237,9 @@ export function dictionaryData(): Chemical[] {
   );
 }
 
-/** Applies local interpretation rules over provider identities without dropping multilingual aliases.
- * Exact alias/code matching merges duplicates; provider provenance is retained. O(v*a+r*a) average.
+/**
+ * Timpa entri kamus pake aturan lokal kita (misal kategori "gula tersembunyi").
+ * Duplikat digabung kalau alias/kodenya sama, alias multi-bahasa & sumber aslinya tetap disimpen.
  */
 export function mergeDictionaryData(
   provider: Chemical[],

@@ -11,6 +11,7 @@ export const uploadPathsSchema = z
   .strict()
   .refine(({ uploads }) => new Set(uploads).size === uploads.length);
 
+/** Path upload wajib di folder user sendiri (scans/<userId>/<uuid>.jpg). Ini yang nyegah user baca foto orang lain. */
 export function isOwnedUploadPath(path: string, owner: string): boolean {
   return (
     /^[a-f0-9]{24}$/.test(owner) &&
@@ -26,6 +27,7 @@ export type ScanUpload = {
   expiresAt: Date;
   state: "issued" | "reading" | "consumed";
 };
+/** Hapus foto yang di-upload tapi ga jadi dipake. */
 export async function discardUploads(
   paths: string[],
   owner: string,
@@ -40,13 +42,14 @@ export async function discardUploads(
     await db
       .collection<ScanUpload>("scan_uploads")
       .updateOne({ _id: path, owner }, { $set: { state: "consumed" } });
-    // Keep the record until token expiry: a still-valid client token could upload again.
+    // Catatannya jangan dihapus sebelum token upload-nya expired, soalnya token yang masih hidup bisa dipake upload lagi.
     await del(path).catch(() =>
       console.error("Temporary scan photo cleanup deferred"),
     );
   }
 }
 
+/** Ambil foto dari Blob privat buat dibaca vision. Tiap foto cuma bisa dipake sekali, habis itu dihapus. */
 export async function readUploadedPhotos(
   paths: string[],
   owner: string,
@@ -96,6 +99,7 @@ export async function readUploadedPhotos(
   }
 }
 
+/** Dipanggil cron: hapus foto upload yang udah kedaluwarsa (maks 500 per jalan). */
 export async function cleanupExpiredUploads(): Promise<number> {
   const db = await getDb();
   const rows = await db

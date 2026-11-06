@@ -1,8 +1,18 @@
 import type { Ingredient } from "../db/collections";
 
-/** Estimates relative label-position weights, never chemical mass or proven fraud.
- * @param ingredients Ordered label ingredients; explicit percentages override positional estimates.
- * @returns Consolidated sugar ranking and a transparent heuristic score. O(n log n) time, O(n) space.
+/**
+ * Inti BongkarLabel: deteksi gula yang "dipecah" ke beberapa nama.
+ *
+ * Label cuma ngasih URUTAN bahan (dari yang paling banyak), bukan beratnya.
+ * Jadi berat tiap bahan kita perkirakan dari posisinya:
+ *   bobot[i] = (n - i)^1.6 / total semua bobot * 100%
+ * Pangkat 1.6 bikin bahan di depan jauh lebih berat dari yang di belakang.
+ * Kalau label nulis persen (misal "gula 12%"), angka itu yang dipake.
+ *
+ * Semua bahan kategori HIDDEN_SUGAR dijumlahin. Kalau ada >= 2 sumber gula dan
+ * jumlahnya ngalahin bahan pertama, berarti gulanya dipecah biar ga keliatan nomor 1.
+ *
+ * Ini perkiraan dari posisi, BUKAN berat asli dan bukan bukti curang.
  */
 export function calculateDeceptionAndSplittingMetrics(
   ingredients: Ingredient[],

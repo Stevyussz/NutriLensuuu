@@ -5,6 +5,7 @@ import { requireUser } from "@/core/security/session";
 import { apiError, assertOrigin, readJson } from "@/core/security/http";
 import { enforceRequestLimit } from "@/core/security/shared-rate-limiter";
 export const maxDuration = 30;
+/** POST /api/price-estimate: perkiraan harga kemasan dari sumber publik (atau AI, ditandai sebagai perkiraan). */
 export async function POST(request: Request) {
   try {
     assertOrigin(request);

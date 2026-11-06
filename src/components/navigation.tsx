@@ -5,6 +5,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ScanLine, BookOpen, UserRound, LogOut, History } from "lucide-react";
 import { Button } from "./ui/button";
 import { requestApi, successSchema } from "@/core/browser-api";
+/** Navigasi utama. Di HP pindah ke bawah layar biar gampang dijangkau jempol. */
 export function Navigation({ isGuest = true }: { isGuest?: boolean }) {
   const path = usePathname();
   const router = useRouter();

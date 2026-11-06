@@ -3,6 +3,7 @@ import { photoReviewSchema } from "./ai/vision-contract";
 import { reconcilePhotoReading } from "./ai/vision-policy";
 import { healthSchema } from "./db/collections";
 import { HttpError } from "./security/http";
+/** Ambil hasil foto dari riwayat, tapi cuma kalau punya user itu sendiri. Dipake di route alternatif & harga. */
 export async function ownedPhoto(db: Db, userId: ObjectId, historyId: string) {
   const row = await db
     .collection("scan_history")

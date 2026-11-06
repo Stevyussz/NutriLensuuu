@@ -3,6 +3,7 @@ import prices from "../../data/prices.snapshot.json";
 import { getDataStatus } from "@/core/db/data-status";
 import { DataFreshness } from "./data-freshness";
 
+/** Info cakupan data (jumlah produk, kamus, dll) yang dibaca langsung dari MongoDB. */
 export async function DataCoverage() {
   const db = await getDb();
   const status = await getDataStatus(db);

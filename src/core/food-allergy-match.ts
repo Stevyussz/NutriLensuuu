@@ -19,6 +19,7 @@ const groups = [
   ["wijen", "sesame"],
   ["almond", "almonds", "tree nut", "tree nuts"],
 ];
+/** Cek komposisi ngandung alergen user atau nggak. Satu alergi dicek bareng sinonimnya (misal susu = milk, whey, kasein). */
 export function allergyConflict(text: string, allergies: string[]) {
   const words = text
     .normalize("NFKD")

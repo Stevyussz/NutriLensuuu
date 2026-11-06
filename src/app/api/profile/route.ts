@@ -4,6 +4,7 @@ import { healthSchema } from "@/core/db/collections";
 import { profileOutputSchema } from "@/core/api-schemas";
 import { requireUser } from "@/core/security/session";
 import { apiError, assertOrigin, readJson } from "@/core/security/http";
+/** GET /api/profile: ambil nama & profil kesehatan user. */
 export async function GET() {
   try {
     const u = await requireUser();

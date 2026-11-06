@@ -20,6 +20,7 @@ let feed: { until: number; rows: unknown[] } | undefined;
 let pendingFeed: Promise<unknown[]> | undefined;
 const estimates = new Map<string, { until: number; value: PriceEstimate }>();
 const pending = new Map<string, Promise<PriceEstimate>>();
+/** Ambil data harga rupiah dari Open Food Facts Prices. Di-cache & request yang lagi jalan dipake bareng. */
 async function observedPrices(): Promise<unknown[]> {
   if (feed && feed.until > Date.now()) return feed.rows;
   if (pendingFeed) return pendingFeed;
@@ -62,6 +63,7 @@ async function observedPrices(): Promise<unknown[]> {
     pendingFeed = undefined;
   }
 }
+/** Hitung isi satu kemasan (takaran saji x jumlah sajian) buat dicocokin sama harga. Null kalau ga lengkap. */
 export function pricePackage(review: PriceProduct) {
   const unit =
     review.evidence.servingText?.match(/\b(g|ml)\b/i)?.[1]?.toLowerCase() ??
@@ -74,7 +76,7 @@ export function pricePackage(review: PriceProduct) {
     ? { amount, unit, text: `${decimal(amount)} ${unit} / kemasan` }
     : null;
 }
-/** Candidate-name/variant+package match only; never asserts a barcode from a photo. */
+/** Cocokin harga berdasarkan nama, varian & ukuran kemasan. Ga pernah ngaku tau barcode dari foto. */
 export function matchingPriceObservations(
   review: PriceProduct,
   rows: unknown[],
@@ -121,6 +123,7 @@ export function matchingPriceObservations(
     )
     .slice(0, 5);
 }
+/** Validasi tebakan harga dari AI: harus angka positif yang masuk akal & batas bawah <= batas atas. */
 export function modelPriceInterval(
   value: unknown,
 ): { lowIdr: number; highIdr: number } | null {
@@ -140,11 +143,16 @@ export function modelPriceInterval(
     return null;
   return { lowIdr: Math.round(v.lowIdr), highIdr: Math.round(v.highIdr) };
 }
+/** Ubah hasil perkiraan harga jadi kalimat buat Nara, sambil nyebut asal angkanya. */
 export function priceAnswer(price: PriceEstimate) {
   if (price.mode === "UNAVAILABLE")
     return `Estimasi harga belum tersedia. ${price.note}`;
   return `${price.mode === "AI_ESTIMATE" ? "Perkiraan Nara" : "Kisaran dari observasi harga"}: ${price.lowIdr === price.highIdr ? rupiah(price.lowIdr!) : `${rupiah(price.lowIdr!)}–${rupiah(price.highIdr!)}`} untuk ${price.packageText}. ${price.note}`;
 }
+/**
+ * Perkiraan harga satu kemasan. Urutannya: cari di data harga publik yang cocok (nama, varian, ukuran),
+ * kalau ga ketemu baru minta perkiraan AI, dan hasilnya ditandain jelas sebagai perkiraan.
+ */
 export async function estimatePhotoPrice(
   review: PriceProduct,
 ): Promise<PriceEstimate> {

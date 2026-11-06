@@ -30,6 +30,11 @@ const families = [
   ["biscuits", /biskuit|biscuit|cracker|wafer/i, "biscuits"],
   ["bread", /\broti\b|bread/i, "breads"],
 ] as const;
+/**
+ * Tentuin "keluarga" produk dari namanya (kopi, teh, susu, dll) biar pembandingnya apel-ke-apel.
+ * Produk yang ga pantes dibandingin (alkohol, susu formula bayi) atau satuannya ga nyambung
+ * (misal es krim tapi pake ml, kopi bubuk tapi pake ml) langsung null.
+ */
 export function productFamily(name: string, unit: "g" | "ml") {
   if (
     /\b(?:beer|bir|wine|vodka|whiske?y|alkohol|alcohol|infant|formula|bayi)\b/i.test(
@@ -68,6 +73,7 @@ export function productFamily(name: string, unit: "g" | "ml") {
   }
   return f ? { id: f[0], pattern: f[1], tag: f[2] } : null;
 }
+/** Ukuran pembanding = takaran saji x jumlah sajian (satu kemasan), plus satuannya (g/ml). Null kalau ga kebaca. */
 export function photoComparison(review: PhotoReview) {
   const unit = review.evidence.servingText
     ?.match(/\d[\d.,]*\s*(ml|gram|g)\b/i)?.[1]
@@ -79,6 +85,7 @@ export function photoComparison(review: PhotoReview) {
     size: review.servingSizeGrams * (review.servingsPerContainer ?? 1),
   };
 }
+/** Satuan produk katalog: ikutin basis tabel gizinya (per 100 g / per 100 ml), kalau ga ada pake satuan sajian. */
 function catalogueUnit(p: CatalogueProduct) {
   return p.nutritionBasis === "PER_100_ML"
     ? "ml"
@@ -86,6 +93,10 @@ function catalogueUnit(p: CatalogueProduct) {
       ? "g"
       : p.servingUnit;
 }
+/**
+ * Saring & urutin produk pengganti: satuan & keluarga harus sama, gula per ukuran yang sama harus lebih rendah,
+ * alergen user dibuang. Sekalian nyiapin "bekal belanja" (tips milih) biar tetap berguna walau kandidatnya kosong.
+ */
 export function rankAlternatives(
   review: PhotoReview,
   health: HealthProfile,
@@ -302,7 +313,7 @@ export function rankAlternatives(
       packageUnit: pack?.unit ?? null,
     });
   }
-  // Lower sugar is the goal; material nutrient trade-offs stay visible, never hidden in a score.
+  // Tujuannya gula lebih rendah. Kalau ada yang dikorbanin (misal natrium naik), tetap ditampilin, ga disembunyiin di satu skor.
   const candidates = [...unique.values()]
     .sort(
       (a, b) =>
@@ -336,6 +347,7 @@ const liveCache = new Map<
   { until: number; rows: CatalogueProduct[] }
 >();
 const pending = new Map<string, Promise<CatalogueProduct[]>>();
+/** Ubah data mentah Open Food Facts jadi format katalog kita. Yang datanya ga lengkap atau udah obsolete dibuang. */
 export function liveCatalogueProduct(
   raw: unknown,
   now: string,
@@ -430,6 +442,11 @@ export function liveCatalogueProduct(
   });
   return parsed.success ? parsed.data : null;
 }
+/**
+ * Cari produk sekategori di Open Food Facts (khusus Indonesia).
+ * Hasilnya di-cache, request yang sama lagi jalan ditungguin bareng (ga dobel),
+ * dan kalau sumbernya error, istirahat dulu sebentar biar ga nembak terus.
+ */
 async function discover(tag: string): Promise<CatalogueProduct[]> {
   if ((failedSources.get(tag) ?? 0) > Date.now())
     throw Error("Catalogue temporarily unavailable");
@@ -490,6 +507,10 @@ async function discover(tag: string): Promise<CatalogueProduct[]> {
     pending.delete(tag);
   }
 }
+/**
+ * Gabungan semua sumber pembanding: katalog lokal di Mongo + Open Food Facts + foto yang pernah discan user.
+ * Kalau keluarga produknya ga jelas, gula belum kebaca, atau ada konflik alergi, ga usah nyari sama sekali.
+ */
 export async function findPhotoAlternatives(
   db: Db,
   review: PhotoReview,
@@ -581,6 +602,7 @@ export async function findPhotoAlternatives(
   return result;
 }
 
+/** Jadiin hasil scan user yang lain sebagai pembanding, asal satuannya sama dan angkanya dari vision/dikoreksi user. */
 export function scannedAlternative(
   review: PhotoReview,
   other: PhotoReview,
@@ -687,7 +709,7 @@ export function scannedAlternative(
   };
 }
 
-/** Price identity only: package dimensions never become invented nutrition values. */
+/** Bikin data minimal buat nyari harga pembanding. Ukuran kemasan cuma dipake buat harga, ga dijadiin angka gizi. */
 export function alternativePriceProduct(
   candidate: PhotoAlternative,
   category: PhotoReview["category"],

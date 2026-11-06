@@ -6,6 +6,7 @@ import { getDb } from "@/core/db/client";
 import { photoReviewSchema } from "@/core/ai/vision-contract";
 import { researchProduct } from "@/core/product-research";
 export const maxDuration = 40;
+/** POST /api/product-research: cari info produk yang sama di katalog lokal, Open Food Facts, & situs produsen. */
 export async function POST(request: Request) {
   try {
     assertOrigin(request);

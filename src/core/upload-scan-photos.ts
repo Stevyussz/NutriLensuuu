@@ -2,14 +2,14 @@ import { upload } from "@vercel/blob/client";
 import { z } from "zod";
 import { requestApi } from "./browser-api";
 
-/** Local Docker keeps multipart transport; Vercel uploads directly to private storage. */
+/** Di Docker foto dikirim langsung (multipart). Di Vercel body request dibatasi, jadi foto di-upload dulu ke Blob privat. */
 export async function preparePhotoRequest(
   form: FormData,
 ): Promise<FormData | string> {
   const config = await requestApi(
     "/api/scan-uploads",
     z.object({ enabled: z.boolean(), owner: z.string() }),
-  );
+  ).catch(() => ({ enabled: false, owner: "" }));
   if (!config.enabled) return form;
   const paths: string[] = [];
   try {

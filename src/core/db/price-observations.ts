@@ -37,9 +37,9 @@ const providerRow = z.object({
   location: z.object({ osm_display_name: z.string().nullish() }).nullable(),
 });
 
-/** Retains proof-backed IDR observations without contributor identity or inferred units.
- * @param rows Untrusted provider records. @param today UTC cut-off; future dates are rejected.
- * O(n) validation and de-duplication. Package price is never silently used as a serving price.
+/**
+ * Saring data harga dari sumber luar: cuma yang ada bukti, rupiah, tanggalnya ga di masa depan, dan ga dobel.
+ * Nama kontributor ga disimpen. Harga per kemasan ga diem-diem dianggap harga per sajian.
  */
 export function normalizePriceObservations(
   rows: unknown[],

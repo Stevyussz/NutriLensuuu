@@ -6,7 +6,7 @@ type PhotoAction =
   | { type: "remove"; index: number }
   | { type: "reset" };
 
-/** Camera and gallery additions are validated against the latest selection. */
+/** Reducer daftar foto yang dipilih. Foto dari kamera & galeri dicek bareng (jumlah, format, ukuran) biar ga lewat batas. */
 export function photoSelectionReducer(
   state: PhotoSelection,
   action: PhotoAction,

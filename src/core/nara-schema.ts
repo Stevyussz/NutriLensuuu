@@ -1,4 +1,5 @@
 import { z } from "zod";
+// Topik yang boleh dibahas Nara. AI cuma boleh milih dari daftar ini, ga bisa bikin topik sendiri.
 export const naraTopics = [
   "sugar",
   "profile",

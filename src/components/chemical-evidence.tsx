@@ -1,4 +1,5 @@
 import type { Chemical } from "@/core/db/collections";
+/** Detail satu bahan dari kamus: fungsi, kode E/INS, dan link ke sumber datanya. */
 export function ChemicalEvidence({ chemical }: { chemical: Chemical }) {
   const details = chemical.providerDetails;
   return (

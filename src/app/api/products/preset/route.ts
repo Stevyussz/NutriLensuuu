@@ -5,6 +5,7 @@ import { requireUser } from "@/core/security/session";
 import { apiError } from "@/core/security/http";
 import { presetIds } from "@/core/db/presets";
 import { presetOutputSchema } from "@/core/api-schemas";
+/** GET /api/products/preset: daftar contoh analisis + info apakah AI lagi aktif. */
 export async function GET() {
   try {
     await requireUser();

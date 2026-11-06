@@ -11,9 +11,12 @@ export const swapSchema = productSchema.extend({
 });
 export type Swap = z.infer<typeof swapSchema>;
 
-/** Builds DB-only constrained retrieval, Jaccard scoring and nondominated frontier.
- * @param product Source label. Prices must be retailer-sourced; legacy budget arguments are ignored.
- * O(m log m + c*m) worst-case over m category rows and c<=6 shortlisted rows; indexes prune m.
+/**
+ * Pipeline Mongo buat nyari produk pengganti. Semua jalan di database:
+ * 1. Filter: kategori & takaran saji sama, gula <= 75% produk asal, protein >= produk asal, ada harga ritel.
+ * 2. Hitung kemiripan bahan pake Jaccard = |irisan| / |gabungan|, minimal 0.35.
+ * 3. Ambil 6 teratas, terus $lookup buat buang yang "kalah telak" sama kandidat lain
+ *    (lebih mahal, lebih manis, dan proteinnya lebih dikit). Sisanya = Pareto front.
  */
 export function buildSwapPipeline(
   product: Product,
@@ -161,7 +164,7 @@ export function buildSwapPipeline(
     { $unset: ["_id", "dominators", "flavorIntersection", "flavorUnion"] },
   ];
 }
-/** Executes candidate selection entirely in MongoDB and validates its output. O(pipeline cost). */
+/** Jalanin pipeline di atas terus validasi hasilnya pake Zod. */
 export async function findSmartCandidateSwapsMongo(
   db: Db,
   product: Product,
@@ -176,8 +179,9 @@ export async function findSmartCandidateSwapsMongo(
         .toArray(),
     );
 }
-/** Computes empirical inclusive CDF against other labels in the category. O(m), fixed-size result.
- * Ties count as <=; a population of zero returns null instead of an invented rank.
+/**
+ * Hitung persentil gula & natrium dibanding produk lain sekategori, pake $facet (dua hitungan sekali jalan).
+ * Kalau ga ada pembanding sama sekali, hasilnya null, bukan angka ngarang.
  */
 export async function calculatePercentiles(db: Db, product: Product) {
   const pipeline: Document[] = [

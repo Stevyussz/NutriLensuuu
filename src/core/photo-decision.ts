@@ -3,7 +3,7 @@ import type { HealthProfile } from "./db/collections";
 import { photoIngredientInsights } from "./photo-ingredients";
 import { allergyConflict } from "./food-allergy-match";
 import { decimal } from "./utils";
-/** Facts and explicit choices, with no health score or arbitrary 'high sugar' threshold. */
+/** Nyusun ringkasan hasil foto: judul, saran, angka per kemasan. Ga ada skor sehat atau batas "tinggi gula" yang asal ditentuin. */
 export function photoDecision(review: PhotoReview, health?: HealthProfile) {
   const n = review.nutrition;
   const count = review.servingsPerContainer;
@@ -15,7 +15,7 @@ export function photoDecision(review: PhotoReview, health?: HealthProfile) {
   const displaySugar = packageSugar ?? n.sugarGrams;
   const displaySodium = packageSodium ?? n.sodiumMg;
   const amountBasis = count === null ? "sajian" : "kemasan";
-  // Retained as per-serving detail for existing callers, never the headline's decision rule.
+  // Persen dari batas profil tetap dihitung buat detail, tapi bukan dasar judul hasilnya.
   const sugarPercent =
     n.sugarGrams === null || !health
       ? null
@@ -86,7 +86,7 @@ export function photoDecision(review: PhotoReview, health?: HealthProfile) {
               : packageSugar === null
                 ? "Jumlah sajian dalam satu kemasan belum diketahui. Gunakan ukuran sajian yang tertulis sebelum memutuskan berapa banyak yang dimakan."
                 : `Satu kemasan berisi ${decimal(count!)} sajian. Separuh kemasan memberi ${decimal(packageSugar / 2)} g gula; jumlah yang dimakan menentukan totalnya.`;
-  // WHO's approximate mass comparison: 50 g ≈ 12 level teaspoons. It is not an added-sugar measurement.
+  // Patokan WHO: 50 g gula kira-kira 12 sendok teh rata. Cuma buat bayangin beratnya, bukan takaran gula tambahan.
   const spoons = displaySugar === null ? null : (displaySugar * 12) / 50;
   const meaning =
     needsVision || displaySugar === null
@@ -141,6 +141,7 @@ export function photoDecision(review: PhotoReview, health?: HealthProfile) {
     amountBasis,
   };
 }
+/** Nama yang ditampilin: merek + nama produk (merek ga diulang kalau udah ada di nama), fallback "Label dari foto Anda". */
 export function photoDisplayName(review: PhotoReview) {
   const name = review.name.trim(),
     brand = review.brand.trim();

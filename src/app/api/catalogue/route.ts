@@ -4,6 +4,10 @@ import { getDb } from "@/core/db/client";
 import { requireUser } from "@/core/security/session";
 import { apiError } from "@/core/security/http";
 import { catalogueOutputSchema } from "@/core/db/catalogue";
+/**
+ * GET /api/catalogue?q=&page=: cari produk di katalog (nama, merek, atau kode).
+ * Input pencarian di-escape dulu biar karakter regex ga diartiin macem-macem.
+ */
 export async function GET(request: Request) {
   try {
     await requireUser();

@@ -13,9 +13,10 @@ import {
 } from "../scan-engine";
 import { classifyNovaGroup } from "../algorithms/nova-classifier";
 import { hashPassword } from "../security/session";
-/** Idempotent source-labelled seed with five precomputed default-profile analyses.
- * Unique upserts refresh source facts and clear derived caches. O(d+a+p*i+c) work for dictionary rows,
- * aliases, products/ingredients and old caches, plus five aggregation evaluations. Run one seed job.
+/**
+ * Isi database dari snapshot di folder data/ (kamus, katalog, harga, contoh).
+ * Aman dijalanin berkali-kali: pake upsert, jadi data yang udah ada cuma di-update.
+ * Cache hasil scan lama dihapus biar ga ada hasil dari data versi lama yang nyangkut.
  */
 export async function seed(directory?: string) {
   const explicitDirectory = Boolean(directory);

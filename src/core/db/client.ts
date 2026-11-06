@@ -4,7 +4,10 @@ const globalDb = globalThis as typeof globalThis & {
   mongoConnection?: Promise<MongoClient>;
   mongoIndexes?: Promise<void>;
 };
-/** Reuses a bounded connection pool and resets failed connection promises. O(1) after startup. */
+/**
+ * Ambil koneksi Mongo. Koneksinya disimpen di globalThis biar dipake ulang (ga bikin koneksi baru tiap request).
+ * Kalau gagal connect, promise-nya direset biar request berikutnya nyoba lagi.
+ */
 export async function getDb(): Promise<Db> {
   if (!globalDb.mongoConnection) {
     globalDb.mongoConnection = new MongoClient(

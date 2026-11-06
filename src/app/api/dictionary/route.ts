@@ -4,6 +4,7 @@ import { getDb } from "@/core/db/client";
 import { dictionaryOutputSchema } from "@/core/api-schemas";
 import { requireUser } from "@/core/security/session";
 import { apiError } from "@/core/security/http";
+/** GET /api/dictionary?q=&page=: cari bahan di kamus (nama, alias, atau kode E/INS), 6 per halaman. */
 export async function GET(request: Request) {
   try {
     await requireUser();

@@ -1,4 +1,5 @@
 import { z } from "zod";
+/** Bentuk respons perkiraan harga: rentang harga + asal datanya (sumber publik / AI). */
 export const priceEstimateSchema = z
   .object({
     mode: z.enum(["SOURCED_ESTIMATE", "AI_ESTIMATE", "UNAVAILABLE"]),

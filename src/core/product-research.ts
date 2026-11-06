@@ -14,7 +14,7 @@ import {
 import { enforceRequestLimit } from "./security/shared-rate-limiter";
 const cache = new Map<string, { until: number; value: unknown; at: string }>();
 const pending = new Map<string, Promise<{ value: unknown; at: string }>>();
-/** Fixed public origins only. No user/AI supplied URLs, redirects or executable upstream scripts. */
+/** Cuma boleh ngambil dari alamat-alamat ini. URL dari user/AI ga diterima, biar server ga bisa disuruh fetch sembarangan (SSRF). */
 async function sourceFetch(url: string, html = false) {
   const hit = cache.get(url);
   if (hit && hit.until > Date.now()) return hit;
@@ -79,6 +79,7 @@ const normalized = (text: string) =>
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
+/** Levenshtein distance: berapa huruf yang harus diubah biar a jadi b. Dipake buat toleransi typo nama produk. */
 function distance(a: string, b: string) {
   let row = Array.from({ length: b.length + 1 }, (_, i) => i);
   for (let i = 0; i < a.length; i++) {
@@ -93,6 +94,7 @@ function distance(a: string, b: string) {
 }
 const similar = (a: string, b: string) =>
   a === b || (Math.min(a.length, b.length) >= 6 && distance(a, b) <= 2);
+/** Cek apakah produk dari internet beneran produk yang sama: merek harus ada, kata penting di nama harus cocok (boleh typo dikit). */
 export function candidateMatch(
   review: Pick<PhotoReview, "name" | "brand">,
   name: string,
@@ -121,7 +123,7 @@ export function candidateMatch(
   if (nameMatch) return "NAME_ONLY";
   return null;
 }
-/** Parses data records from the public React Flight stream, never evaluates scripts. */
+/** Ambil data produk dari stream halaman publik (React Flight). Cuma dibaca sebagai teks, script-nya ga pernah dijalanin. */
 export function manufacturerRecords(html: string) {
   const chunks = [
     ...html.matchAll(/self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)/g),
@@ -178,6 +180,7 @@ export function manufacturerRecords(html: string) {
   }
   return [...new Map(results.map((r) => [r.slug, r])).values()];
 }
+/** Bandingin angka dari foto vs data sumber: mana yang sama, mana yang beda. Cuma dibandingin kalau takaran sajinya sama. */
 export function compareCatalogue(
   review: PhotoReview,
   product: CatalogueProduct,
@@ -226,6 +229,7 @@ export function compareCatalogue(
   );
   return { agreements, differences };
 }
+/** Ubah data mentah Open Food Facts jadi format katalog. Data yang ga lengkap ditolak (null). */
 function liveProduct(value: unknown): CatalogueProduct | null {
   if (!value || typeof value !== "object") return null;
   const p = value as Record<string, unknown>;
@@ -294,6 +298,20 @@ function liveProduct(value: unknown): CatalogueProduct | null {
   });
   return parsed.success ? parsed.data : null;
 }
+const wingsBrandPattern =
+  /\b(wings|golda|floridina|javana|isoplus|milku|olatte|neo|top|ale-ale|power|sedaap|jas\s*jus|segarr|chocolatos|garuda)\b/i;
+/** Cek direktori produsen WINGS cuma kalau mereknya emang merek WINGS, biar ga request percuma. */
+export function shouldCheckWingsManufacturer(
+  review: Pick<PhotoReview, "name" | "brand">,
+): boolean {
+  const text = `${review.brand} ${review.name}`.trim();
+  return Boolean(text) && wingsBrandPattern.test(text);
+}
+/**
+ * Cari produk yang sama dari beberapa sumber (katalog lokal, Open Food Facts, WINGS) secara paralel.
+ * Sumber yang gagal dicatat sebagai peringatan, ga bikin semuanya gagal.
+ * Data dari sini cuma pembanding, ga pernah ngisi/nimpa angka hasil foto.
+ */
 export async function researchProduct(db: Db, input: PhotoReview) {
   const review = photoReviewSchema.parse(input),
     checkedAt = new Date().toISOString();
@@ -327,6 +345,7 @@ export async function researchProduct(db: Db, input: PhotoReview) {
     )
     .limit(30)
     .toArray();
+  const checkWings = shouldCheckWingsManufacturer(review);
   const [off, manufacturer] = await Promise.allSettled([
     (async () => {
       const url = new URL("https://world.openfoodfacts.org/api/v2/search");
@@ -338,7 +357,9 @@ export async function researchProduct(db: Db, input: PhotoReview) {
       );
       return sourceFetch(url.href);
     })(),
-    sourceFetch("https://wingscorp.com/id", true),
+    checkWings
+      ? sourceFetch("https://wingscorp.com/id", true)
+      : Promise.resolve(null),
   ]);
   const addCatalogue = (
     p: CatalogueProduct,
@@ -381,6 +402,7 @@ export async function researchProduct(db: Db, input: PhotoReview) {
   }
   if (
     manufacturer.status === "fulfilled" &&
+    manufacturer.value &&
     typeof manufacturer.value.value === "string"
   ) {
     for (const record of manufacturerRecords(manufacturer.value.value)) {
@@ -404,7 +426,7 @@ export async function researchProduct(db: Db, input: PhotoReview) {
         ],
       });
     }
-  } else
+  } else if (checkWings && manufacturer.status === "rejected")
     warnings.push(
       "Direktori produsen belum dapat diperiksa. Tidak dianggap sebagai validasi berhasil.",
     );

@@ -6,6 +6,7 @@ import {
 } from "./db/collections";
 import { swapSchema } from "./db/pareto-aggregation";
 import { verdictSchema } from "./verdict-schema";
+/** Hasil hitungan sugar splitting (lihat algorithms/sugar-splitting.ts). */
 export const splittingSchema = z
   .object({
     alpha: z.number(),
@@ -33,6 +34,7 @@ export const splittingSchema = z
     limitation: z.string(),
   })
   .strict();
+/** Bentuk lengkap hasil /api/scan. Divalidasi di server SEBELUM dikirim, dan di browser SETELAH diterima. */
 export const analysisSchema = z
   .object({
     extractedProductData: productSchema,

@@ -26,7 +26,7 @@ import {
   usesRouter,
 } from "./ai/provider";
 
-/** Normalizes Indonesian spelling for exact indexed alias lookup. O(n) text length. */
+/** Nyamain penulisan nama bahan (huruf kecil, spasi, ejaan) biar bisa dicari pake index alias di kamus. */
 export function normalizeIngredient(value: string): string {
   return value
     .toLowerCase()
@@ -36,7 +36,7 @@ export function normalizeIngredient(value: string): string {
     .replace(/\s+/g, " ")
     .trim();
 }
-/** Cache identity includes all personalized constraints and model mode; never crosses profiles. O(b). */
+/** Kunci cache = hash dari isi label + profil + model AI + versi engine. Jadi hasil orang dengan profil beda ga bakal ketuker. */
 export function scanCacheKey(
   payload: string | Uint8Array,
   health: HealthProfile,
@@ -56,8 +56,10 @@ export function scanCacheKey(
     .update(`engine-v6:${revision}`)
     .digest("hex");
 }
-/** Executes the symbolic engine and validates its complete output. O(n + indexed DB pipeline costs).
- * @param db Live Mongo connection. @param input Validated product. @param health User constraints.
+/**
+ * Mesin analisis utama: cocokin bahan ke kamus -> hitung sugar splitting & NOVA
+ * -> cari produk pengganti di Mongo -> hitung persentil -> cek aman/waspada sesuai profil.
+ * Hasil akhirnya divalidasi Zod dulu sebelum dikirim ke user.
  */
 export async function analyzeProduct(
   db: Db,

@@ -1,4 +1,5 @@
 import { z } from "zod";
+/** Satu produk pengganti di hasil foto. */
 export const alternativeSchema = z
   .object({
     id: z.string().max(100),

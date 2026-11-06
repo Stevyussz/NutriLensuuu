@@ -6,6 +6,7 @@ import { HttpError } from "@/core/security/http";
 import { LoginForm } from "./login-form";
 import { StartAnalysis } from "./start-analysis";
 
+/** Halaman /login & /register (server component). Kalau udah login pake akun, langsung dilempar ke tujuan. */
 export async function AuthScreen({
   mode,
   destination,
@@ -42,8 +43,8 @@ export async function AuthScreen({
                 : "Lanjutkan dengan kebutuhan Anda."}
             </h2>
             <p className="muted">
-              Simpan acuan konsumsi dan alergi di akun Anda. Profil
-              tersedia kembali saat Anda masuk, termasuk dari perangkat lain.
+              Simpan acuan konsumsi dan alergi di akun Anda. Profil tersedia
+              kembali saat Anda masuk, termasuk dari perangkat lain.
             </p>
             {registering ? (
               <ol className="auth-journey">
@@ -73,8 +74,8 @@ export async function AuthScreen({
               <div className="auth-return-note">
                 <h3>Profil tetap bersama Anda.</h3>
                 <p>
-                  Acuan konsumsi dan alergi tersedia kembali setelah
-                  Anda masuk. Anda akan kembali ke halaman yang ingin dibuka.
+                  Acuan konsumsi dan alergi tersedia kembali setelah Anda masuk.
+                  Anda akan kembali ke halaman yang ingin dibuka.
                 </p>
               </div>
             )}

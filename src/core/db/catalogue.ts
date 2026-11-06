@@ -42,8 +42,8 @@ export const catalogueSchema = z
   .strict()
   .transform((record) => ({
     ...record,
-    // The repository's v1 importer scaled every known value to a serving,
-    // but retained the original 100g/ml tag. Repair that tag once on read.
+    // Importer versi pertama udah ngubah angkanya ke per sajian, tapi tag-nya
+    // masih "per 100 g/ml". Dibenerin di sini pas dibaca.
     nutritionBasis:
       record.normalizationVersion === undefined &&
       record.nutritionBasis !== "UNKNOWN"
@@ -60,7 +60,7 @@ export const catalogueOutputSchema = z
   })
   .strict();
 
-/** Parses quoted TSV/CSV including embedded separators, escaped quotes and multiline values. */
+/** Parser TSV/CSV sederhana yang ngerti tanda kutip (isi yang ada koma, kutip dobel, atau enter di dalemnya). */
 export function parseDelimited(
   text: string,
   separator = "\t",

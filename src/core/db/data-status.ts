@@ -14,6 +14,7 @@ const activeSchema = z.object({
   priceBarcodes: z.array(z.string()),
   priceObservations: z.number().int().nonnegative(),
 });
+/** Status dataset aktif. Kalau di DB belum ada catatan, pake info dari file manifest bawaan. */
 export async function getDataStatus(db: Db) {
   const [rawActive, refresh] = await Promise.all([
     db.collection("dataset_state").findOne({ key: "active" }),

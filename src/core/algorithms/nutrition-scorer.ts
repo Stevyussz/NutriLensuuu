@@ -1,7 +1,8 @@
 import type { Chemical, Product } from "../db/collections";
-/** Computes a sugar-only GL proxy, not full-meal GL; carbohydrate mass is unavailable.
- * @param product Nutrients per declared serving. @param chemicals Matched GI references.
- * O(k) time and O(k) extra space for k matched compounds.
+/**
+ * Hitung biaya per gram protein & perkiraan beban glikemik (GL) dari gula aja.
+ * GL beneran butuh total karbohidrat, dan itu ga ada di data kita, jadi ini cuma proksi.
+ * Kalau GI bahannya ga ketemu, hasilnya null, ga ditebak.
  */
 export function scoreNutrition(product: Product, chemicals: Chemical[]) {
   const known = chemicals.filter(

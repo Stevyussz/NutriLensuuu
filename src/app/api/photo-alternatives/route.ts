@@ -10,6 +10,7 @@ export const maxDuration = 25;
 const inputSchema = z
   .object({ historyId: z.string().regex(/^[a-f0-9]{24}$/) })
   .strict();
+/** POST /api/photo-alternatives: cari produk pengganti yang gulanya lebih rendah buat hasil scan foto. */
 export async function POST(request: Request) {
   try {
     assertOrigin(request);
@@ -18,9 +19,12 @@ export async function POST(request: Request) {
     const input = inputSchema.parse(await readJson(request));
     const db = await getDb();
     const { review, health } = await ownedPhoto(db, user._id, input.historyId);
-    return NextResponse.json(await findPhotoAlternatives(db, review, health, user._id), {
-      headers: { "Cache-Control": "private, no-store" },
-    });
+    return NextResponse.json(
+      await findPhotoAlternatives(db, review, health, user._id),
+      {
+        headers: { "Cache-Control": "private, no-store" },
+      },
+    );
   } catch (e) {
     return apiError(e);
   }

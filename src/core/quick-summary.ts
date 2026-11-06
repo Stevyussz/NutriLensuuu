@@ -1,7 +1,7 @@
 import { decimal } from "./utils";
 import type { Analysis } from "./analysis-schema";
 import type { HealthProfile } from "./db/collections";
-/** Decision summary uses verified numbers/rules; no extra model call or invented health score. */
+/** Ringkasan keputusan cepat dari angka yang udah dicek. Ga manggil AI lagi dan ga bikin "skor sehat" karangan. */
 export function quickSummary(result: Analysis, health: HealthProfile) {
   const p = result.extractedProductData;
   const sugarPercent = Math.round(

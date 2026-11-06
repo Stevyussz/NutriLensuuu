@@ -1,5 +1,8 @@
 import { z } from "zod";
 import { chemicalSchema, healthSchema } from "./db/collections";
+// Schema Zod buat respons API. Dipake di server (validasi sebelum kirim)
+// dan di browser (requestApi) biar data yang masuk ke UI pasti bentuknya bener.
+
 export const profileOutputSchema = z
   .object({
     name: z.string(),

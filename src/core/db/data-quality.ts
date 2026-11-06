@@ -8,6 +8,7 @@ import { priceObservationSchema } from "./price-observations";
 const manifestSchema = z
   .object({ retrievedAt: z.string().datetime() })
   .passthrough();
+/** Baca semua file snapshot di folder data/ dan validasi pake Zod. Kalau ada yang rusak, seed gagal duluan sebelum nyentuh DB. */
 export async function loadDataBundle(directory: string) {
   const json = async (file: string) =>
     JSON.parse(await readFile(join(directory, file), "utf8"));
@@ -94,6 +95,7 @@ export async function loadDataBundle(directory: string) {
     },
   };
 }
+/** Hitung umur data (hari) dari tanggal diambil, buat nandain data yang udah basi. */
 export function sourceFreshness(retrievedAt: string, now = Date.now()) {
   const age = now - Date.parse(retrievedAt);
   return !Number.isFinite(age) || age < -300000 || age > 72 * 3600000

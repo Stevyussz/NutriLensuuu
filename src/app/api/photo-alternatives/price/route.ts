@@ -22,6 +22,10 @@ const inputSchema = z
     candidateId: z.string().regex(/^(?:\d{6,24}|scan-[a-f0-9]{24})$/),
   })
   .strict();
+/**
+ * POST /api/photo-alternatives/price: cari harga buat satu produk pengganti.
+ * candidateId dicek dulu beneran ada di daftar pengganti scan itu, biar ga dipake nyari harga produk sembarang.
+ */
 export async function POST(request: Request) {
   try {
     assertOrigin(request);

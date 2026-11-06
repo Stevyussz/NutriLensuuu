@@ -4,6 +4,10 @@ import { getDb } from "@/core/db/client";
 import { cookieName, requireUser, tokenHash } from "@/core/security/session";
 import { apiError } from "@/core/security/http";
 import { auditOutputSchema } from "@/core/api-schemas";
+/**
+ * GET /api/audit: data buat halaman Profil > keamanan.
+ * Isinya daftar perangkat yang lagi login, ping DB, jumlah data, dan daftar index (termasuk TTL).
+ */
 export async function GET() {
   try {
     const user = await requireUser();

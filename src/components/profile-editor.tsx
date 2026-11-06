@@ -10,6 +10,10 @@ import { deviceDescription } from "@/core/presentation";
 import Link from "next/link";
 import { Button } from "./ui/button";
 import { Dialog, DialogTrigger, DialogContent } from "./ui/dialog";
+/**
+ * Halaman Profil saya: atur alergi, kondisi, dan batas gula/natrium harian,
+ * plus daftar perangkat yang lagi login (bisa dicabut satu-satu).
+ */
 export function ProfileEditor({
   onboarding = false,
   destination = "/scanner",

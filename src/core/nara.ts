@@ -15,7 +15,7 @@ import type { PriceEstimate } from "./price-estimate-schema";
 import type { PhotoAlternatives } from "./photo-alternatives-schema";
 import { priceAnswer } from "./price-estimate";
 type Topic = z.infer<typeof naraTopicSchema>;
-/** Trusted numerical facts also serve as the provider-outage fallback. */
+/** Fakta angka yang dihitung server. Kalau AI-nya lagi down, jawaban Nara pake ini aja. */
 export function naraFacts(
   review: PhotoReview,
   health: HealthProfile,
@@ -62,6 +62,10 @@ export function naraFacts(
       "Nara hanya menjelaskan label yang sedang dibuka dan aturan profil tersimpan. Nara belum tahu seluruh makanan Anda hari ini, diagnosis, dosis obat, atau data produk lain. Untuk data label yang belum terbaca, foto ulang bagian terkait. Pertanyaan di sini tidak disimpan dalam riwayat percakapan.",
   };
 }
+/**
+ * Tebak topik dari pertanyaan pake kata kunci (tanpa AI).
+ * Pertanyaan medis (obat, hamil, diabetes, dll) langsung diarahin ke topik batasan, Nara ga ngasih saran medis.
+ */
 export function directNaraTopics(question: string): Topic[] {
   const q = question.toLowerCase();
   if (
@@ -101,7 +105,7 @@ export const naraSynthesisSchema = z
     followUps: z.array(z.string().min(3).max(120)).max(3),
   })
   .strict();
-/** Numbers in generated prose must come from explicit server-calculated references. */
+/** Cek jawaban AI: semua angka harus berasal dari referensi server ({{token}}), ga boleh ngarang angka sendiri. */
 export function renderNaraParagraphs(
   paragraphs: string[],
   numbers: Record<string, string>,
@@ -115,7 +119,7 @@ export function renderNaraParagraphs(
     });
   });
 }
-/** A bare fraction refers to the active package; explicit sajian/porsi stays per serving. */
+/** Kalau user nanya "setengah" doang, maksudnya setengah kemasan. Kalau nyebut sajian/porsi, ya per sajian. */
 export function requestedNaraPortion(question: string) {
   const q = question.toLowerCase();
   if (
@@ -142,6 +146,7 @@ export function requestedNaraPortion(question: string) {
     : /sajian|porsi/.test(quantity![2]);
   return { amount, basis: serving ? "sajian" : "kemasan" } as const;
 }
+/** Siapin semua angka yang boleh dipake Nara (gula, natrium, porsi, sendok teh, dll) sebagai token {{nama}}. AI tinggal nyebut tokennya. */
 export function naraNumberReferences(
   review: PhotoReview,
   health: HealthProfile,
@@ -194,6 +199,7 @@ export function naraNumberReferences(
     numbers.servings = `${decimal(review.servingsPerContainer)} sajian per kemasan`;
   return { numbers, requestedServings, portionText };
 }
+/** Ringkasan Nara harus pendek: 1 paragraf, maksimal 65 kata. Kalau lebih, ditolak. */
 export function validateNaraBrief(paragraphs: string[]) {
   if (
     paragraphs.length !== 1 ||
@@ -203,7 +209,7 @@ export function validateNaraBrief(paragraphs: string[]) {
     throw new Error("Brief exceeds reading budget");
   return paragraphs;
 }
-/** One bounded format repair; both attempts obey the same evidence and numerical checks. */
+/** Kalau format jawaban AI rusak, dikasih kesempatan benerin sekali aja. Pengecekannya tetap sama ketatnya. */
 export async function validatedNaraSynthesis(
   draft: unknown,
   numbers: Record<string, string>,
@@ -255,6 +261,13 @@ export async function validatedNaraSynthesis(
     return validate(await repair(draft));
   }
 }
+/**
+ * Fungsi utama Tanya Nara.
+ * 1. Server nyiapin fakta & angka (bukan AI).
+ * 2. AI nyusun kalimat, tapi angkanya wajib pake token referensi.
+ * 3. Jawaban dicek; kalau gagal, dikasih 1x kesempatan benerin.
+ * 4. Masih gagal / AI down -> pake jawaban fakta dari server.
+ */
 export async function askNara(
   review: PhotoReview,
   health: HealthProfile,
@@ -414,7 +427,7 @@ DATA: ${JSON.stringify({
         productName: photoDisplayName(review),
       });
     } catch (error) {
-      // Log only fixed classifications; never prompts, label text, profile data or credentials.
+      // Yang di-log cuma jenis errornya. Prompt, isi label, profil, apalagi API key jangan sampe masuk log.
       const message = error instanceof Error ? error.message : "";
       const reason =
         error instanceof z.ZodError

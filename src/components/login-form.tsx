@@ -6,6 +6,7 @@ import { Eye, EyeOff } from "lucide-react";
 import { requestApi, successSchema } from "@/core/browser-api";
 import { Button } from "./ui/button";
 
+/** Form login / daftar (satu komponen, beda mode). Habis sukses, diarahkan balik ke halaman tujuan awal. */
 export function LoginForm({
   mode = "login",
   destination = "/scanner",
