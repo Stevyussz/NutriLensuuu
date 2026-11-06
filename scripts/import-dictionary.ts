@@ -4,21 +4,21 @@ import { z } from "zod";
 import { chemicalSchema, type Chemical } from "../src/core/db/collections";
 const nodeSchema = z
   .object({
-    name: z.record(z.string()),
+    name: z.record(z.string(), z.string()),
     parents: z.array(z.string()).optional(),
     children: z.array(z.string()).optional(),
-    e_number: z.record(z.string()).optional(),
-    additives_classes: z.record(z.string()).optional(),
-    description: z.record(z.string()).optional(),
-    wikidata: z.record(z.string()).optional(),
-    ciqual_food_code: z.record(z.string()).optional(),
-    usda_fdc_code: z.record(z.string()).optional(),
-    efsa_evaluation: z.record(z.string()).optional(),
-    efsa_evaluation_url: z.record(z.string()).optional(),
-    efsa_evaluation_date: z.record(z.string()).optional(),
+    e_number: z.record(z.string(), z.string()).optional(),
+    additives_classes: z.record(z.string(), z.string()).optional(),
+    description: z.record(z.string(), z.string()).optional(),
+    wikidata: z.record(z.string(), z.string()).optional(),
+    ciqual_food_code: z.record(z.string(), z.string()).optional(),
+    usda_fdc_code: z.record(z.string(), z.string()).optional(),
+    efsa_evaluation: z.record(z.string(), z.string()).optional(),
+    efsa_evaluation_url: z.record(z.string(), z.string()).optional(),
+    efsa_evaluation_date: z.record(z.string(), z.string()).optional(),
   })
   .passthrough();
-const taxonomySchema = z.record(nodeSchema);
+const taxonomySchema = z.record(z.string(), nodeSchema);
 type Taxonomy = z.infer<typeof taxonomySchema>;
 const urls = {
   additives: "https://static.openfoodfacts.org/data/taxonomies/additives.json",

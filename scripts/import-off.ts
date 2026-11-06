@@ -12,7 +12,7 @@ const offSchema = z.object({
         categories_tags: z.array(z.string()).optional(),
         ingredients_text: z.string().optional(),
         serving_quantity: z.coerce.number().optional(),
-        nutriments: z.record(z.unknown()).optional(),
+        nutriments: z.record(z.string(), z.unknown()).optional(),
       })
       .passthrough(),
   ),
