@@ -264,3 +264,29 @@ test("model references cannot resolve inherited object properties", () => {
   assert.throws(() => renderNaraParagraphs(["{{toString}}"], {}));
   assert.throws(() => renderNaraParagraphs(["{{constructor}}"], {}));
 });
+
+test("photoIngredientInsights computes positional sugar-splitting and NOVA heuristic directly from photo composition", () => {
+  const insight = photoIngredientInsights(base);
+  assert.ok(insight.compositionMetrics);
+  assert.equal(insight.compositionMetrics.novaGroup, 4);
+  assert.equal(
+    insight.compositionMetrics.splitting.isSugarSplittingDetected,
+    true,
+  );
+  assert.equal(insight.compositionMetrics.splitting.sugarCount, 3);
+  assert.ok(
+    insight.compositionMetrics.splitting.totalEstimatedSugarWeight >
+      insight.compositionMetrics.splitting.firstIngredientWeight,
+  );
+  assert.equal(
+    insight.compositionMetrics.splitting.consolidatedRank[0].isSugar,
+    true,
+  );
+
+  const unbalanced = photoIngredientInsights({
+    ...base,
+    ingredientsText: "Air, gula pasir (sukrosa, sirup glukosa, garam",
+  });
+  assert.ok(unbalanced.compositionMetrics);
+  assert.ok(unbalanced.compositionMetrics.orderedIngredients.length >= 3);
+});

@@ -4,6 +4,7 @@ import {
   candidateMatch,
   manufacturerRecords,
   compareCatalogue,
+  shouldCheckWingsManufacturer,
 } from "../src/core/product-research";
 import { normalizePhotoTranscription } from "../src/core/ai/vision-contract";
 import type { CatalogueProduct } from "../src/core/db/catalogue";
@@ -75,4 +76,35 @@ test("research compares compatible servings, exposes disagreement and never fill
   const mismatched = compareCatalogue(review, { ...product, servingUnit: "g" });
   assert.equal(mismatched.agreements.length, 0);
   assert.ok(mismatched.differences.some((s) => s.includes("belum sebanding")));
+});
+
+test("shouldCheckWingsManufacturer gates WINGS manufacturer fetch to WINGS brands only", () => {
+  assert.equal(
+    shouldCheckWingsManufacturer({
+      name: "Coffee Cappuccino",
+      brand: "Golda",
+    }),
+    true,
+  );
+  assert.equal(
+    shouldCheckWingsManufacturer({
+      name: "Mie Sedaap Goreng",
+      brand: "Wings Food",
+    }),
+    true,
+  );
+  assert.equal(
+    shouldCheckWingsManufacturer({
+      name: "Susu UHT Full Cream",
+      brand: "Ultra Milk",
+    }),
+    false,
+  );
+  assert.equal(
+    shouldCheckWingsManufacturer({
+      name: "",
+      brand: "",
+    }),
+    false,
+  );
 });

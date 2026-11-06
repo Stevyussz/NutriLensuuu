@@ -64,15 +64,13 @@ test("vision receives all six images in order in one request and keeps their evi
               ).width,
           ),
         );
-        res
-          .writeHead(200, { "content-type": "application/json" })
-          .end(
-            JSON.stringify({
-              choices: [
-                { message: { content: JSON.stringify(priceReview.evidence) } },
-              ],
-            }),
-          );
+        res.writeHead(200, { "content-type": "application/json" }).end(
+          JSON.stringify({
+            choices: [
+              { message: { content: JSON.stringify(priceReview.evidence) } },
+            ],
+          }),
+        );
       })().catch(() => res.writeHead(500).end());
     });
   });

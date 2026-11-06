@@ -47,14 +47,12 @@ test(
           addRandomSuffix: false,
           allowOverwrite: false,
         });
-        await db
-          .collection<ScanUpload>("scan_uploads")
-          .insertOne({
-            _id: pathname,
-            owner,
-            expiresAt: new Date(validUntil + 60000),
-            state: "issued",
-          });
+        await db.collection<ScanUpload>("scan_uploads").insertOne({
+          _id: pathname,
+          owner,
+          expiresAt: new Date(validUntil + 60000),
+          state: "issued",
+        });
         await clientPut(pathname, i === 0 ? large : fixture, {
           access: "private",
           token,

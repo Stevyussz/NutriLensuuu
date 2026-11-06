@@ -51,23 +51,21 @@ test("MongoDB 8 pipeline enforces constraints, handles ties, marks domination an
       name: "dissimilar label",
       flavorTags: ["gurih", "mi"],
     };
-    await db
-      .collection("products")
-      .insertMany(
-        structuredClone([
-          product,
-          candidate,
-          better,
-          rejected,
-          dissimilar,
-          {
-            ...better,
-            barcode: "test-estimate",
-            priceIdr: 1000,
-            priceSource: "ESTIMATE",
-          },
-        ]),
-      );
+    await db.collection("products").insertMany(
+      structuredClone([
+        product,
+        candidate,
+        better,
+        rejected,
+        dissimilar,
+        {
+          ...better,
+          barcode: "test-estimate",
+          priceIdr: 1000,
+          priceSource: "ESTIMATE",
+        },
+      ]),
+    );
     const swaps = await findSmartCandidateSwapsMongo(db, product, 10000);
     assert.equal(swaps.length, 3);
     assert.equal(swaps[0].priceIdr, 6000);

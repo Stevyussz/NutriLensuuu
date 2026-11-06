@@ -292,10 +292,24 @@ test("the sourced Indonesian snapshot can produce a real named coffee-style alte
   assert.equal(oat.unit, "ml");
   assert.equal(oat.packageQuantity, null);
   assert.match(oat.tradeoffs.join(" "), /Komposisi belum tersedia/);
-  const answer = await askNara(priceReview, defaultHealth, "Sebaiknya ganti produk apa?", [], undefined, [], "chat", result);
+  const answer = await askNara(
+    priceReview,
+    defaultHealth,
+    "Sebaiknya ganti produk apa?",
+    [],
+    undefined,
+    [],
+    "chat",
+    result,
+  );
   assert.match(answer.paragraphs.join(" "), /14 g gula.*19 g.*200 ml/);
   assert.match(answer.paragraphs.join(" "), /Komposisi belum tersedia/);
-  assert.deepEqual(renderNaraParagraphs(["Bandingkan {{alternative_first_sugar}}."], { alternative_first_sugar: "14 g gula pada 200 ml" }), ["Bandingkan 14 g gula pada 200 ml."]);
+  assert.deepEqual(
+    renderNaraParagraphs(["Bandingkan {{alternative_first_sugar}}."], {
+      alternative_first_sugar: "14 g gula pada 200 ml",
+    }),
+    ["Bandingkan 14 g gula pada 200 ml."],
+  );
   assert.equal(
     rankAlternatives(
       priceReview,
