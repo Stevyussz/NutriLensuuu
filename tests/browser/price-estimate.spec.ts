@@ -41,11 +41,11 @@ test("price estimates stay separate from nutrition and show source/model/error p
   await expect(page.locator(".price-estimate")).toContainText(
     "Nara sedang memeriksa",
   );
-  await mkdir(".impeccable/review/price-estimate", { recursive: true });
+  await mkdir("test-results/screenshots/price-estimate", { recursive: true });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.locator(".price-estimate").scrollIntoViewIfNeeded();
   await page.screenshot({
-    path: ".impeccable/review/price-estimate/loading-390.png",
+    path: "test-results/screenshots/price-estimate/loading-390.png",
   });
   release();
   await expect(page.locator(".price-estimate")).toContainText("Perkiraan Nara");
@@ -58,7 +58,7 @@ test("price estimates stay separate from nutrition and show source/model/error p
       ),
     ).toBe(true);
     await page.screenshot({
-      path: `.impeccable/review/price-estimate/model-${width}.png`,
+      path: `test-results/screenshots/price-estimate/model-${width}.png`,
     });
   }
   await page.setViewportSize({ width: 390, height: 844 });
@@ -67,7 +67,7 @@ test("price estimates stay separate from nutrition and show source/model/error p
     "tanpa bukti harga produk yang cocok",
   );
   await page.screenshot({
-    path: ".impeccable/review/price-estimate/model-detail-390.png",
+    path: "test-results/screenshots/price-estimate/model-detail-390.png",
   });
   // Reload creates a new query client; page routes remain.
   current = {
@@ -102,7 +102,7 @@ test("price estimates stay separate from nutrition and show source/model/error p
   );
   await page.locator(".price-estimate").scrollIntoViewIfNeeded();
   await page.screenshot({
-    path: ".impeccable/review/price-estimate/sourced-390.png",
+    path: "test-results/screenshots/price-estimate/sourced-390.png",
   });
   current = null;
   await page.reload();
@@ -117,7 +117,7 @@ test("price estimates stay separate from nutrition and show source/model/error p
   ).toBeVisible();
   await page.locator(".price-estimate").scrollIntoViewIfNeeded();
   await page.screenshot({
-    path: ".impeccable/review/price-estimate/error-390.png",
+    path: "test-results/screenshots/price-estimate/error-390.png",
   });
   current = {
     ...base,
@@ -133,7 +133,7 @@ test("price estimates stay separate from nutrition and show source/model/error p
     "Kisaran harga belum tersedia",
   );
   await page.screenshot({
-    path: ".impeccable/review/price-estimate/unavailable-390.png",
+    path: "test-results/screenshots/price-estimate/unavailable-390.png",
   });
   await expect(page.locator("#photo-decision-title")).toContainText("19 g");
 });

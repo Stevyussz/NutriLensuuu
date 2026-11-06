@@ -60,7 +60,7 @@ test("Nara explains the scan immediately and carries recent conversation on mobi
   await expect(
     page.getByText(/Sumber gula yang dikenali: gula aren, sirup glukosa/),
   ).toBeVisible();
-  await mkdir(".impeccable/review/nara-context", { recursive: true });
+  await mkdir("test-results/screenshots/nara-context", { recursive: true });
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: width > 800 ? 1000 : 844 });
     await page.locator(".quick-verdict").scrollIntoViewIfNeeded();
@@ -73,7 +73,7 @@ test("Nara explains the scan immediately and carries recent conversation on mobi
       (width > 800 ? 1000 : 844) - 70,
     );
     await page.screenshot({
-      path: `.impeccable/review/nara-context/summary-${width}.png`,
+      path: `test-results/screenshots/nara-context/summary-${width}.png`,
       fullPage: true,
     });
     expect(
@@ -102,7 +102,7 @@ test("Nara explains the scan immediately and carries recent conversation on mobi
     await page.locator(".nara-answer").last().scrollIntoViewIfNeeded();
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
     await page.screenshot({
-      path: `.impeccable/review/nara-context/chat-${width}.png`,
+      path: `test-results/screenshots/nara-context/chat-${width}.png`,
       fullPage: true,
     });
     expect(
@@ -143,7 +143,7 @@ test("Nara explains the scan immediately and carries recent conversation on mobi
   );
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await page.screenshot({
-    path: ".impeccable/review/nara-context/brief-loading-390.png",
+    path: "test-results/screenshots/nara-context/brief-loading-390.png",
     fullPage: true,
   });
   releaseBrief();
@@ -152,7 +152,7 @@ test("Nara explains the scan immediately and carries recent conversation on mobi
   ).toBeVisible();
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await page.screenshot({
-    path: ".impeccable/review/nara-context/brief-error-390.png",
+    path: "test-results/screenshots/nara-context/brief-error-390.png",
     fullPage: true,
   });
   healthy = true;
@@ -206,11 +206,9 @@ test("explicit lactose appears consistently as milk sugar without increasing tab
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`/scanner?history=${saved.historyId}`);
   await page.getByText("Gulanya berasal dari apa?", { exact: true }).click();
-  const origins = page
-    .locator(".photo-profile-context")
-    .filter({
-      has: page.getByText("Gulanya berasal dari apa?", { exact: true }),
-    });
+  const origins = page.locator(".photo-profile-context").filter({
+    has: page.getByText("Gulanya berasal dari apa?", { exact: true }),
+  });
   await expect(origins).toContainText(
     "laktosa (gula susu), sukrosa, sirup glukosa",
   );
@@ -220,7 +218,7 @@ test("explicit lactose appears consistently as milk sugar without increasing tab
   );
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await page.screenshot({
-    path: ".impeccable/review/nara-context/lactose-summary-390.png",
+    path: "test-results/screenshots/nara-context/lactose-summary-390.png",
     fullPage: true,
   });
   await page.getByRole("link", { name: "Sumber gula", exact: true }).click();
@@ -233,7 +231,7 @@ test("explicit lactose appears consistently as milk sugar without increasing tab
   ).toContainText("Gula susu");
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await page.screenshot({
-    path: ".impeccable/review/nara-context/lactose-composition-390.png",
+    path: "test-results/screenshots/nara-context/lactose-composition-390.png",
     fullPage: true,
   });
 });

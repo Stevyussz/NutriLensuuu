@@ -88,11 +88,11 @@ test("legacy OCR reconciliation stays consistent across summary, evidence, histo
   await expect(page.locator(".nara-answer")).toContainText(
     "Dua pembacaan visual",
   );
-  await mkdir(".impeccable/review/reading-fix", { recursive: true });
+  await mkdir("test-results/screenshots/reading-fix", { recursive: true });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await page.screenshot({
-    path: ".impeccable/review/reading-fix/real-conflict-controlled-390.png",
+    path: "test-results/screenshots/reading-fix/real-conflict-controlled-390.png",
     fullPage: true,
   });
 });

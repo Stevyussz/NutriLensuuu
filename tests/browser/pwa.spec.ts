@@ -47,9 +47,9 @@ test("PWA is installable, opens the scanner and never caches private results", a
       display: "standalone",
       start_url: "/scanner",
     });
-    await mkdir(".impeccable/review/pwa", { recursive: true });
+    await mkdir("test-results/screenshots/pwa", { recursive: true });
     await writeFile(
-      ".impeccable/review/pwa/manifest-diagnostic.json",
+      "test-results/screenshots/pwa/manifest-diagnostic.json",
       JSON.stringify(
         {
           appManifest,
@@ -71,9 +71,9 @@ test("PWA is installable, opens the scanner and never caches private results", a
       )
       .toEqual([]);
     const installability = await cdp.send("Page.getInstallabilityErrors");
-    await mkdir(".impeccable/review/pwa", { recursive: true });
+    await mkdir("test-results/screenshots/pwa", { recursive: true });
     await writeFile(
-      ".impeccable/review/pwa/installability.json",
+      "test-results/screenshots/pwa/installability.json",
       JSON.stringify({ appManifest, installability }, null, 2),
     );
     await page.request.post("/api/auth/guest", {
@@ -118,7 +118,7 @@ test("PWA is installable, opens the scanner and never caches private results", a
         ),
       ).toBe(true);
       await page.screenshot({
-        path: `.impeccable/review/pwa/offline-${width}.png`,
+        path: `test-results/screenshots/pwa/offline-${width}.png`,
         fullPage: true,
       });
     }

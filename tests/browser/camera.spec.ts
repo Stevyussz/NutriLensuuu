@@ -76,7 +76,7 @@ test("live camera captures real JPEG frames, retains photos, stops tracks and op
       exact: true,
     }),
   ).toBeDisabled();
-  await mkdir(".impeccable/review/photo-polish", { recursive: true });
+  await mkdir("test-results/screenshots/photo-polish", { recursive: true });
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: width > 800 ? 1000 : 844 });
     expect(
@@ -86,7 +86,7 @@ test("live camera captures real JPEG frames, retains photos, stops tracks and op
     ).toBe(true);
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
     await page.screenshot({
-      path: `.impeccable/review/photo-polish/camera-${width}.png`,
+      path: `test-results/screenshots/photo-polish/camera-${width}.png`,
       fullPage: true,
     });
   }
@@ -216,7 +216,7 @@ test("live camera captures real JPEG frames, retains photos, stops tracks and op
   ).toContainText("6 dari 6 foto dipilih");
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await page.screenshot({
-    path: ".impeccable/review/photo-polish/retry-390.png",
+    path: "test-results/screenshots/photo-polish/retry-390.png",
     fullPage: true,
   });
   await page
@@ -226,7 +226,7 @@ test("live camera captures real JPEG frames, retains photos, stops tracks and op
       el.scrollIntoView({ block: "center", behavior: "instant" }),
     );
   await page.screenshot({
-    path: ".impeccable/review/photo-polish/retry-detail-390.png",
+    path: "test-results/screenshots/photo-polish/retry-detail-390.png",
   });
   await page
     .getByRole("button", { name: "Baca foto label", exact: true })
@@ -287,10 +287,10 @@ test("gallery adds to captured selection and rejects excess or oversized files w
     page.getByRole("alert").filter({ hasText: "Maksimal 6 foto" }),
   ).toContainText("Masih muat 3 foto");
   await expect(page.getByRole("img", { name: /Foto pilihan/ })).toHaveCount(3);
-  await mkdir(".impeccable/review/photo-polish", { recursive: true });
+  await mkdir("test-results/screenshots/photo-polish", { recursive: true });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({
-    path: ".impeccable/review/photo-polish/gallery-limit-390.png",
+    path: "test-results/screenshots/photo-polish/gallery-limit-390.png",
     fullPage: true,
   });
   await page
@@ -300,7 +300,7 @@ test("gallery adds to captured selection and rejects excess or oversized files w
       el.scrollIntoView({ block: "center", behavior: "instant" }),
     );
   await page.screenshot({
-    path: ".impeccable/review/photo-polish/gallery-limit-detail-390.png",
+    path: "test-results/screenshots/photo-polish/gallery-limit-detail-390.png",
   });
   await input.setInputFiles({
     name: "besar.jpg",
@@ -337,7 +337,7 @@ test("gallery adds to captured selection and rejects excess or oversized files w
   ).toHaveCount(0);
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await page.screenshot({
-    path: ".impeccable/review/photo-polish/gallery-full-390.png",
+    path: "test-results/screenshots/photo-polish/gallery-full-390.png",
     fullPage: true,
   });
 });

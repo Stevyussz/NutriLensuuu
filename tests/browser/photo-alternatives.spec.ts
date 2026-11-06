@@ -116,15 +116,20 @@ test("owned scans yield a relevant equal-volume alternative, with sources, educa
   await expect(
     page.getByText(/Perkiraan AI: Rp\s*3[.]500/).first(),
   ).toBeVisible();
-  await mkdir(".impeccable/review/alternatives", { recursive: true });
+  await mkdir("test-results/screenshots/alternatives", { recursive: true });
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: width > 800 ? 1000 : 844 });
     // A readable sodium quantity keeps its value and unit on one line.
-    const sodiumLines = await page.locator(".alternative-numbers dd").nth(1).evaluate((element) => {
-      const range = document.createRange();
-      range.selectNodeContents(element);
-      return new Set(Array.from(range.getClientRects()).map((r) => Math.round(r.top))).size;
-    });
+    const sodiumLines = await page
+      .locator(".alternative-numbers dd")
+      .nth(1)
+      .evaluate((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return new Set(
+          Array.from(range.getClientRects()).map((r) => Math.round(r.top)),
+        ).size;
+      });
     expect(sodiumLines).toBe(1);
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
     expect(
@@ -133,7 +138,7 @@ test("owned scans yield a relevant equal-volume alternative, with sources, educa
       ),
     ).toBe(true);
     await page.screenshot({
-      path: `.impeccable/review/alternatives/choices-${width}.png`,
+      path: `test-results/screenshots/alternatives/choices-${width}.png`,
       fullPage: true,
     });
   }
@@ -151,7 +156,7 @@ test("owned scans yield a relevant equal-volume alternative, with sources, educa
   ).toBeVisible();
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await page.screenshot({
-    path: ".impeccable/review/alternatives/education-390.png",
+    path: "test-results/screenshots/alternatives/education-390.png",
     fullPage: true,
   });
   await page.getByRole("link", { name: "Ringkasan", exact: true }).click();
@@ -162,11 +167,11 @@ test("owned scans yield a relevant equal-volume alternative, with sources, educa
   ).toBeVisible();
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await page.screenshot({
-    path: ".impeccable/review/alternatives/summary-390.png",
+    path: "test-results/screenshots/alternatives/summary-390.png",
     fullPage: true,
   });
   await writeFile(
-    ".impeccable/review/alternatives/api.json",
+    "test-results/screenshots/alternatives/api.json",
     JSON.stringify(
       {
         provenance:
@@ -229,10 +234,10 @@ test("recommendation loading, retry and no-match remain honest and usable", asyn
     page.getByText("Mencari pembanding yang sesuai", { exact: true }),
   ).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
-  await mkdir(".impeccable/review/alternatives", { recursive: true });
+  await mkdir("test-results/screenshots/alternatives", { recursive: true });
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await page.screenshot({
-    path: ".impeccable/review/alternatives/loading-390.png",
+    path: "test-results/screenshots/alternatives/loading-390.png",
     fullPage: true,
   });
   release();
@@ -240,7 +245,7 @@ test("recommendation loading, retry and no-match remain honest and usable", asyn
     page.getByText("Pembanding belum berhasil dimuat.", { exact: true }),
   ).toBeVisible();
   await page.screenshot({
-    path: ".impeccable/review/alternatives/error-390.png",
+    path: "test-results/screenshots/alternatives/error-390.png",
     fullPage: true,
   });
   await page
@@ -251,7 +256,7 @@ test("recommendation loading, retry and no-match remain honest and usable", asyn
   ).toBeVisible();
   await expect(page.locator(".alternative-row")).toHaveCount(0);
   await page.screenshot({
-    path: ".impeccable/review/alternatives/no-match-390.png",
+    path: "test-results/screenshots/alternatives/no-match-390.png",
     fullPage: true,
   });
   await page.request.delete("/api/history/" + saved.historyId, {

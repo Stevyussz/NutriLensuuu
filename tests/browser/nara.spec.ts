@@ -59,10 +59,12 @@ test("Nara reads owned facts, answers without inventing values, recovers and res
   await expect(
     page.getByText("Nara sedang membaca label", { exact: true }),
   ).toBeVisible();
-  await mkdir(".impeccable/review/nara", { recursive: true });
+  await mkdir("test-results/screenshots/nara", { recursive: true });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.locator(".nara-thinking").scrollIntoViewIfNeeded();
-  await page.screenshot({ path: ".impeccable/review/nara/thinking-390.png" });
+  await page.screenshot({
+    path: "test-results/screenshots/nara/thinking-390.png",
+  });
   expect(
     await page
       .locator(".nara-reading-mark b")
@@ -95,7 +97,7 @@ test("Nara reads owned facts, answers without inventing values, recovers and res
       .evaluate((el) => getComputedStyle(el).animationName),
   ).toBe("none");
   await page.screenshot({
-    path: ".impeccable/review/nara/reduced-motion-390.png",
+    path: "test-results/screenshots/nara/reduced-motion-390.png",
   });
   await page
     .locator(".nara-thinking")
@@ -103,7 +105,7 @@ test("Nara reads owned facts, answers without inventing values, recovers and res
       el.scrollIntoView({ block: "center", behavior: "instant" }),
     );
   await page.screenshot({
-    path: ".impeccable/review/nara/reduced-motion-390.png",
+    path: "test-results/screenshots/nara/reduced-motion-390.png",
   });
   release();
   await expect(page.locator("#photo-decision-title")).toBeVisible();
@@ -118,7 +120,7 @@ test("Nara reads owned facts, answers without inventing values, recovers and res
     await page.setViewportSize({ width, height: width > 800 ? 1000 : 844 });
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
     await page.screenshot({
-      path: `.impeccable/review/nara/answer-${width}.png`,
+      path: `test-results/screenshots/nara/answer-${width}.png`,
       fullPage: true,
     });
     expect(
@@ -146,7 +148,7 @@ test("Nara reads owned facts, answers without inventing values, recovers and res
   await page.setViewportSize({ width: 390, height: 844 });
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await page.screenshot({
-    path: ".impeccable/review/nara/error-390.png",
+    path: "test-results/screenshots/nara/error-390.png",
     fullPage: true,
   });
   await page.unroute("**/api/ask-nara");
@@ -186,7 +188,7 @@ test("Nara reads owned facts, answers without inventing values, recovers and res
   ).toBe(false);
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await page.screenshot({
-    path: ".impeccable/review/nara/long-question-320.png",
+    path: "test-results/screenshots/nara/long-question-320.png",
     fullPage: true,
   });
   await page

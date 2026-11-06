@@ -26,7 +26,7 @@ test("personal profile saves meaningful preferences without budget and keeps opt
   await expect(page.getByLabel("Alergi, pisahkan dengan koma")).toHaveValue(
     "susu, kedelai",
   );
-  await mkdir(".impeccable/review/profile-personal", { recursive: true });
+  await mkdir("test-results/screenshots/profile-personal", { recursive: true });
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: width > 800 ? 1000 : 844 });
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
@@ -36,7 +36,7 @@ test("personal profile saves meaningful preferences without budget and keeps opt
       ),
     ).toBe(true);
     await page.screenshot({
-      path: `.impeccable/review/profile-personal/profile-${width}.png`,
+      path: `test-results/screenshots/profile-personal/profile-${width}.png`,
       fullPage: true,
     });
   }
@@ -53,7 +53,7 @@ test("personal profile saves meaningful preferences without budget and keeps opt
   await page.locator(".profile-reference summary").click();
   await expect(page.getByLabel("Acuan gula harian (g)")).toHaveValue("40");
   await page.screenshot({
-    path: ".impeccable/review/profile-personal/reference-390.png",
+    path: "test-results/screenshots/profile-personal/reference-390.png",
     fullPage: true,
   });
   await page
@@ -63,7 +63,7 @@ test("personal profile saves meaningful preferences without budget and keeps opt
     page.getByRole("heading", { name: "Sesi perangkat" }),
   ).toBeVisible();
   await page.screenshot({
-    path: ".impeccable/review/profile-personal/devices-390.png",
+    path: "test-results/screenshots/profile-personal/devices-390.png",
     fullPage: true,
   });
 });

@@ -1,7 +1,6 @@
 .git
 .vercel
 .agents
-.codex
 .aws
 .env
 .env.*
@@ -10,7 +9,7 @@ node_modules
 artifacts
 test-results
 playwright-report
-.impeccable
+docs
 assets
 *.zip
 *.tsbuildinfo

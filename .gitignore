@@ -7,9 +7,6 @@ node_modules/
 test-results/
 playwright-report/
 artifacts/
-.impeccable/build/
-.impeccable/review/
-.impeccable/references/
-.impeccable/progress.md
-.impeccable/config.local.json
 /assets/
+# guidebook lomba, bukan bagian dari source code
+traspac-competition2026.pdf
