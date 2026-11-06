@@ -86,7 +86,7 @@ export const healthSchema = z
     allergies: z.array(z.string().min(1).max(80)).max(30),
     dailySugarLimitGrams: z.number().positive().max(500),
     dailySodiumLimitMg: z.number().positive().max(10000),
-    // Legacy clients may send this field; it no longer constrains recommendations.
+    // Field lama, masih diterima biar client versi lama ga error, tapi udah ga dipake.
     maxSnackBudgetIdr: z.number().positive().max(1000000).optional(),
   })
   .strict();
@@ -162,7 +162,11 @@ export const defaultHealth: HealthProfile = {
   dailySodiumLimitMg: 2000,
 };
 
-/** Creates five collection index sets, including token TTL. O(k) index commands, k is fixed. */
+/**
+ * Bikin semua index yang dipake app. Dipanggil sekali pas koneksi DB pertama.
+ * createIndex aman dipanggil ulang: kalau index-nya udah ada, Mongo ga ngapa-ngapain.
+ * Index `expireAfterSeconds` = TTL, dokumen dihapus otomatis sama Mongo setelah lewat waktunya.
+ */
 export async function ensureIndexes(db: Db): Promise<void> {
   await Promise.all([
     db
@@ -177,6 +181,8 @@ export async function ensureIndexes(db: Db): Promise<void> {
       .collection("product_catalogue")
       .createIndex({ referenceEligible: -1, name: 1 }),
     db.collection("users").createIndex({ email: 1 }, { unique: true }),
+    // buat nyari akun tamu yang udah basi (lihat guest-cleanup.ts)
+    db.collection("users").createIndex({ role: 1, createdAt: 1 }),
     db
       .collection("scan_history")
       .createIndex({ userId: 1, cacheKey: 1 }, { unique: true }),
