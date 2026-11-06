@@ -11,6 +11,7 @@ import { priceEstimateSchema } from "@/core/price-estimate-schema";
 import type { PhotoReview } from "@/core/ai/vision-contract";
 import { decimal, rupiah } from "@/core/utils";
 import { Button } from "../ui/button";
+/** Hook buat ngambil produk pengganti. Baru jalan kalau hasil scan udah kesimpen (punya historyId). */
 export function usePhotoAlternatives(review: PhotoReview) {
   return useQuery({
     queryKey: [
@@ -29,6 +30,7 @@ export function usePhotoAlternatives(review: PhotoReview) {
       }),
   });
 }
+/** Satu baris ajakan di ringkasan, misal "Ada 3 pilihan lebih rendah gula". */
 export function AlternativesHint({
   data,
   onOpen,
@@ -52,6 +54,7 @@ export function AlternativesHint({
     </div>
   );
 }
+/** Harga satu pembanding, dicari otomatis kalau ukuran kemasannya diketahui. Kalau gagal ada tombol coba lagi. */
 function AlternativePrice({
   candidate,
   historyId,
@@ -115,6 +118,7 @@ function AlternativePrice({
     </div>
   );
 }
+/** Kartu satu produk pengganti: perbandingan gula, natrium, protein + sumber datanya. */
 function Candidate({
   candidate: p,
   historyId,
@@ -176,6 +180,7 @@ function Candidate({
     </article>
   );
 }
+/** Tab "Pilihan pengganti" di hasil foto. Kalau belum ada pembanding yang cocok, dikasih langkah lanjut, bukan produk ngarang. */
 export function AlternativesPanel({
   query,
   historyId,

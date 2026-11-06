@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Dialog, DialogContent, DialogTrigger } from "../ui/dialog";
 import { Button } from "../ui/button";
 
+/** Thumbnail foto yang bisa dibuka & di-zoom, buat nyocokin angka hasil baca sama foto aslinya. */
 export function PhotoInspector({
   url,
   index,

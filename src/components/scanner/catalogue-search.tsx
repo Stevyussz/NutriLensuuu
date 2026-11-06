@@ -7,6 +7,7 @@ import {
   type CatalogueProduct,
 } from "@/core/db/catalogue";
 import { Button } from "../ui/button";
+/** Cari produk di katalog buat ngisi form otomatis, alternatif kalau ga mau foto. */
 export function CatalogueSearch({
   onChoose,
 }: {

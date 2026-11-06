@@ -3,6 +3,7 @@ import type { Analysis } from "@/core/analysis-schema";
 import type { HealthProfile } from "@/core/db/collections";
 import { quickSummary } from "@/core/quick-summary";
 import { decimal } from "@/core/utils";
+/** Ringkasan cepat buat hasil analisis lengkap: status, angka utama, dan tombol ke pilihan pengganti. */
 export function QuickVerdict({
   result,
   health,

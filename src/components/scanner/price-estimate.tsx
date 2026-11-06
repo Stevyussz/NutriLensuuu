@@ -5,6 +5,7 @@ import { priceEstimateSchema } from "@/core/price-estimate-schema";
 import { requestApi } from "@/core/browser-api";
 import { rupiah } from "@/core/utils";
 import { Button } from "../ui/button";
+/** Perkiraan harga kemasan. Selalu ditandain asalnya (sumber publik atau perkiraan AI), dan ga ngehalangin hasil scan kalau gagal. */
 export function PriceEstimate({ review }: { review: PhotoReview }) {
   const price = useQuery({
     queryKey: [

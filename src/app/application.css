@@ -453,8 +453,14 @@ body:has(:is(.dashboard-main, .auth-page, .system-state)) {
   & .camera-selections {
     flex-wrap: wrap;
   }
-  & .camera-selection-summary { margin-block: 16px 8px; font-size: 14px; }
-  & .camera-selection-summary p { margin: 4px 0 0; color: var(--muted); }
+  & .camera-selection-summary {
+    margin-block: 16px 8px;
+    font-size: 14px;
+  }
+  & .camera-selection-summary p {
+    margin: 4px 0 0;
+    color: var(--muted);
+  }
   & .camera-remove {
     background: #491d36;
     color: #fff8fc;
@@ -1809,16 +1815,49 @@ body:has(.dashboard-main) .photo-result .quick-action {
   cursor: pointer;
   font-weight: 600;
 }
-.profile-reference .profile-fields { margin-top: 16px; }
-.profile-shopping-note { max-width: 65ch; margin-block: 20px 0; line-height: 1.65; }
+.profile-reference .profile-fields {
+  margin-top: 16px;
+}
+.profile-shopping-note {
+  max-width: 65ch;
+  margin-block: 20px 0;
+  line-height: 1.65;
+}
 
-.price-estimate { padding-block: 24px; border-top: 1px solid var(--line); }
-.price-estimate h2 { margin-bottom: 14px; }
-.price-estimate-amount { font-size: 24px; font-weight: 650; line-height: 1.35; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.price-estimate-amount span { display: block; margin-top: 6px; font-size: 14px; font-weight: 450; color: var(--muted); }
-.price-estimate details { margin-top: 18px; }
-.price-estimate summary { min-height: 44px; align-content: center; cursor: pointer; font-size: 14px; font-weight: 600; }
-.price-estimate p { max-width: 65ch; }
+.price-estimate {
+  padding-block: 24px;
+  border-top: 1px solid var(--line);
+}
+.price-estimate h2 {
+  margin-bottom: 14px;
+}
+.price-estimate-amount {
+  font-size: 24px;
+  font-weight: 650;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.price-estimate-amount span {
+  display: block;
+  margin-top: 6px;
+  font-size: 14px;
+  font-weight: 450;
+  color: var(--muted);
+}
+.price-estimate details {
+  margin-top: 18px;
+}
+.price-estimate summary {
+  min-height: 44px;
+  align-content: center;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+}
+.price-estimate p {
+  max-width: 65ch;
+}
 
 /* Product comparisons reuse the flat reading surface and existing disclosures. */
 body:has(.dashboard-main) .alternatives-hint {
@@ -1826,18 +1865,127 @@ body:has(.dashboard-main) .alternatives-hint {
   padding: 14px 0;
   margin: 16px 0;
 }
-body:has(.dashboard-main) .alternatives-hint p { margin: 0 0 4px; font-weight: 600; }
-body:has(.dashboard-main) .alternative-row { padding: 22px 0; border-block-end: 1px solid var(--line); overflow-wrap: anywhere; }
-body:has(.dashboard-main) .alternative-row h3 { font-size: 18px; margin: 0 0 4px; }
-body:has(.dashboard-main) .alternative-row > p { margin: 8px 0; }
-body:has(.dashboard-main) .alternative-numbers { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; margin: 16px 0; }
-body:has(.dashboard-main) .photo-result .alternative-numbers > div { display: block; min-width: 0; }
-@media (max-width: 360px) {
-  body:has(.dashboard-main) .alternative-numbers { grid-template-columns: 1fr; gap: 8px; }
+body:has(.dashboard-main) .alternatives-hint p {
+  margin: 0 0 4px;
+  font-weight: 600;
 }
-body:has(.dashboard-main) .alternative-numbers dt { font-size: 14px; color: var(--muted); }
-body:has(.dashboard-main) .alternative-numbers dd { font-size: 18px; font-weight: 650; margin: 4px 0 0; }
-body:has(.dashboard-main) .alternative-numbers dd span { display: block; font-size: 14px; font-weight: 400; }
-body:has(.dashboard-main) .alternatives-panel details { margin: 18px 0; }
-body:has(.dashboard-main) .alternatives-panel summary { min-height: 44px; padding-block: 10px; cursor: pointer; font-weight: 600; }
-body:has(.dashboard-main) .shopping-lessons h3 { font-size: 18px; margin-bottom: 6px; }
+body:has(.dashboard-main) .alternative-row {
+  padding: 22px 0;
+  border-block-end: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+body:has(.dashboard-main) .alternative-row h3 {
+  font-size: 18px;
+  margin: 0 0 4px;
+}
+body:has(.dashboard-main) .alternative-row > p {
+  margin: 8px 0;
+}
+body:has(.dashboard-main) .alternative-numbers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 16px 0;
+}
+body:has(.dashboard-main) .photo-result .alternative-numbers > div {
+  display: block;
+  min-width: 0;
+}
+@media (max-width: 360px) {
+  body:has(.dashboard-main) .alternative-numbers {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+}
+body:has(.dashboard-main) .alternative-numbers dt {
+  font-size: 14px;
+  color: var(--muted);
+}
+body:has(.dashboard-main) .alternative-numbers dd {
+  font-size: 18px;
+  font-weight: 650;
+  margin: 4px 0 0;
+}
+body:has(.dashboard-main) .alternative-numbers dd span {
+  display: block;
+  font-size: 14px;
+  font-weight: 400;
+}
+body:has(.dashboard-main) .alternatives-panel details {
+  margin: 18px 0;
+}
+body:has(.dashboard-main) .alternatives-panel summary {
+  min-height: 44px;
+  padding-block: 10px;
+  cursor: pointer;
+  font-weight: 600;
+}
+body:has(.dashboard-main) .shopping-lessons h3 {
+  font-size: 18px;
+  margin-bottom: 6px;
+}
+
+/* Kartu "Temuan utama": sumber gula yang dipecah jadi banyak nama.
+   Dibikin paling kontras di hasil foto karena ini inti dari BongkarLabel. */
+body:has(.dashboard-main) .sugar-split-highlight {
+  margin: 20px 0 4px;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+}
+body:has(.dashboard-main) .sugar-split-highlight.is-detected {
+  border-color: var(--accent);
+  background: var(--citron);
+}
+body:has(.dashboard-main) .sugar-split-kicker {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+body:has(.dashboard-main) .sugar-split-highlight h2 {
+  margin: 4px 0 12px;
+  font-size: clamp(20px, 3vw, 26px);
+  line-height: 1.25;
+}
+body:has(.dashboard-main) .sugar-split-names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+body:has(.dashboard-main) .sugar-split-names li {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+}
+body:has(.dashboard-main) .sugar-split-rank {
+  margin: 0 0 8px;
+  font-size: 16px;
+  line-height: 1.55;
+}
+body:has(.dashboard-main) .sugar-split-note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+body:has(.dashboard-main) .sugar-split-note button.text-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+  min-height: 44px;
+}

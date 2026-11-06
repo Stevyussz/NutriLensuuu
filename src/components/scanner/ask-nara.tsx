@@ -12,6 +12,11 @@ const suggestions = [
   "Natrium itu apa?",
 ];
 type Turn = { question: string; answer: NaraAnswer };
+/**
+ * Kotak chat "Tanya Nara" di bawah hasil foto.
+ * Percakapan cuma disimpen di state halaman (ilang kalau di-refresh), 6 pertanyaan terakhir
+ * dikirim lagi ke server biar Nara ngerti konteksnya.
+ */
 export function AskNara({ historyId }: { historyId?: string }) {
   const [open, setOpen] = useState(false);
   const [question, setQuestion] = useState("");

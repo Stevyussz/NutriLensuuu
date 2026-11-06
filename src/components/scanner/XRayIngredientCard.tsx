@@ -5,6 +5,7 @@ import { decimal } from "@/core/utils";
 import { ingredientFunctionLabels } from "@/core/presentation";
 import { IngredientAliases } from "../ingredient-aliases";
 import { ChemicalEvidence } from "../chemical-evidence";
+/** Tab "Komposisi": daftar bahan berurutan + fungsinya dari kamus. Klik bahan buat liat penjelasan & sumbernya. */
 export function XRayIngredientCard({ analysis }: { analysis: Analysis }) {
   return (
     <section className="panel result-section" id="komposisi" tabIndex={-1}>

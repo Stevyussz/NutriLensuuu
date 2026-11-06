@@ -10,6 +10,10 @@ import {
 } from "recharts";
 import type { Analysis } from "@/core/analysis-schema";
 import { decimal } from "@/core/utils";
+/**
+ * Tab "Sumber gula": grafik batang bahan pertama vs gabungan semua sumber gula,
+ * plus tabel urutan bahan setelah gulanya digabung jadi satu baris.
+ */
 export function SugarSplittingChart({ analysis }: { analysis: Analysis }) {
   const metrics = analysis.splittingAnalysis;
   const data = [

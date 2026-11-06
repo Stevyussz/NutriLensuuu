@@ -1,39 +1,35 @@
 "use client";
-import { MAX_SCAN_PHOTOS } from "@/core/scan-photo-limits";
-import { photoSelectionReducer } from "@/core/photo-selection";
-import { LiveCamera } from "./live-camera";
-import { PhotoInspector } from "./photo-inspector";
-import { NaraThinking } from "./nara-thinking";
-import { PhotoResult } from "./photo-result";
 import { useEffect, useReducer, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileText, Camera, ClipboardList, ScanLine } from "lucide-react";
+import { FileText, Camera, ClipboardList } from "lucide-react";
+import { MAX_SCAN_PHOTOS } from "@/core/scan-photo-limits";
+import { photoSelectionReducer } from "@/core/photo-selection";
 import { requestApi } from "@/core/browser-api";
-import { presetOutputSchema } from "@/core/api-schemas";
-import { QuickVerdict } from "./quick-verdict";
-import Link from "next/link";
+import { presetOutputSchema, profileOutputSchema } from "@/core/api-schemas";
 import { historyDetailSchema } from "@/core/history-schema";
-import { profileOutputSchema } from "@/core/api-schemas";
 import { analysisSchema } from "@/core/analysis-schema";
 import { photoReviewSchema, type PhotoReview } from "@/core/ai/vision-contract";
 import type { CatalogueProduct } from "@/core/db/catalogue";
-import { CatalogueSearch } from "./catalogue-search";
-import { categorySchema, productSchema } from "@/core/db/collections";
+import { productSchema } from "@/core/db/collections";
 import { parseIngredients } from "@/core/ai/local-parser";
-import { decimal, rupiah } from "@/core/utils";
-import { claimStatusLabels, profileStatusLabels } from "@/core/presentation";
 import { Button } from "../ui/button";
-import { XRayIngredientCard } from "./XRayIngredientCard";
-import { SugarSplittingChart } from "./SugarSplittingChart";
-import { ParetoSwapMatrix } from "./ParetoSwapMatrix";
-const nutrientLabels = [
-  ["caloriesKcal", "Energi (kkal)"],
-  ["sugarGrams", "Gula (g)"],
-  ["proteinGrams", "Protein (g)"],
-  ["sodiumMg", "Natrium (mg)"],
-  ["saturatedFatGrams", "Lemak jenuh (g)"],
-  ["fiberGrams", "Serat (g)"],
-] as const;
+import { LiveCamera } from "./live-camera";
+import { NaraThinking } from "./nara-thinking";
+import { PhotoResult } from "./photo-result";
+import { CatalogueSearch } from "./catalogue-search";
+import { OcrReviewPanel } from "./ocr-review-panel";
+import { LabelFields, type EditorSection } from "./label-fields";
+import { AnalysisResult, type ResultDetail } from "./analysis-result";
+import { PresetPanel } from "./preset-panel";
+import {
+  clearedOptionalFields,
+  clearResultUrl,
+  fillLabelForm,
+  nutrientLabels,
+  showResultInUrl,
+} from "./label-form";
+
+// Hash URL -> tab hasil yang dibuka. Biar link kayak /scanner#komposisi langsung ke tab itu.
 const resultDetails = {
   "#hasil-ringkas": "overview",
   "#komposisi": "ingredients",
@@ -62,12 +58,8 @@ export function ScannerConsole({ historyId }: { historyId?: string }) {
   const [workspace, setWorkspace] = useState<"entry" | "examples" | "result">(
     "entry",
   );
-  const [detail, setDetail] = useState<
-    "overview" | "ingredients" | "sugar" | "swaps"
-  >("overview");
-  const [editorSection, setEditorSection] = useState<"identity" | "nutrition">(
-    "identity",
-  );
+  const [detail, setDetail] = useState<ResultDetail>("overview");
+  const [editorSection, setEditorSection] = useState<EditorSection>("identity");
   const [{ files: photos, error: photoError }, updatePhotos] = useReducer(
     photoSelectionReducer,
     { files: [], error: "" },
@@ -102,10 +94,7 @@ export function ScannerConsole({ historyId }: { historyId?: string }) {
       queryClient.invalidateQueries({ queryKey: ["history"] });
       setWorkspace("result");
       setDetail("overview");
-      const url = new URL(window.location.href);
-      url.searchParams.delete("history");
-      url.hash = "hasil-ringkas";
-      window.history.replaceState(window.history.state, "", url);
+      showResultInUrl();
     },
     mutationFn: (body: object | FormData) =>
       requestApi("/api/scan", analysisSchema, {
@@ -124,26 +113,8 @@ export function ScannerConsole({ historyId }: { historyId?: string }) {
     onSuccess: (draft) => {
       const form = formRef.current;
       if (!form) return;
-      const values = {
-        name: draft.name,
-        brand: draft.brand,
-        category: draft.category,
-        serving: draft.servingSizeGrams ?? "",
-        price: "",
-        ingredients: draft.ingredientsText,
-        tags: "",
-        claims: "",
-        ...draft.nutrition,
-      };
-      for (const [name, value] of Object.entries(values)) {
-        const input = form.elements.namedItem(name);
-        if (
-          input instanceof HTMLInputElement ||
-          input instanceof HTMLTextAreaElement ||
-          input instanceof HTMLSelectElement
-        )
-          input.value = value === null ? "" : String(value);
-      }
+      // Hasil baca foto langsung diisiin ke form, jadi kalau user mau koreksi tinggal edit.
+      fillLabelForm(form, draft, clearedOptionalFields);
       setPhotoPreviews(
         submittedPhotos.current.map((file) => URL.createObjectURL(file)),
       );
@@ -151,10 +122,7 @@ export function ScannerConsole({ historyId }: { historyId?: string }) {
       setFastReview(draft);
       setDetail("overview");
       queryClient.invalidateQueries({ queryKey: ["history"] });
-      const url = new URL(window.location.href);
-      url.searchParams.delete("history");
-      url.hash = "hasil-ringkas";
-      window.history.replaceState(window.history.state, "", url);
+      showResultInUrl();
       setEditorSection(draft.name ? "nutrition" : "identity");
       setReview(draft);
       setCatalogueDraft(null);
@@ -181,26 +149,7 @@ export function ScannerConsole({ historyId }: { historyId?: string }) {
   function chooseCatalogue(draft: CatalogueProduct) {
     const form = formRef.current;
     if (!form) return;
-    const values = {
-      name: draft.name,
-      brand: draft.brand,
-      category: draft.category,
-      serving: draft.servingSizeGrams ?? "",
-      price: "",
-      ingredients: draft.ingredientsText,
-      tags: "",
-      claims: "",
-      ...draft.nutrition,
-    };
-    for (const [name, value] of Object.entries(values)) {
-      const element = form.elements.namedItem(name);
-      if (
-        element instanceof HTMLInputElement ||
-        element instanceof HTMLTextAreaElement ||
-        element instanceof HTMLSelectElement
-      )
-        element.value = value === null ? "" : String(value);
-    }
+    fillLabelForm(form, draft, clearedOptionalFields);
     setEditorSection("nutrition");
     setCatalogueDraft(draft);
     setReview(null);
@@ -443,92 +392,7 @@ export function ScannerConsole({ historyId }: { historyId?: string }) {
           </div>
         )}
         {review && mode === "label" && (
-          <section
-            className="ocr-review"
-            aria-label="Tinjau hasil pembacaan foto"
-          >
-            <h3>Cocokkan dengan foto Anda</h3>
-            <div className="draft-brief">
-              <strong>Terbaca dari foto, belum dikonfirmasi</strong>
-              <p>
-                Gula{" "}
-                {review.nutrition.sugarGrams === null
-                  ? "belum terbaca"
-                  : `${decimal(review.nutrition.sugarGrams)} g`}{" "}
-                · Natrium{" "}
-                {review.nutrition.sodiumMg === null
-                  ? "belum terbaca"
-                  : `${decimal(review.nutrition.sodiumMg)} mg`}{" "}
-                / sajian.
-              </p>
-            </div>
-            <p className="muted text-sm">
-              Pembaca:{" "}
-              {review.engine === "LOCAL_OCR"
-                ? "OCR lokal"
-                : ["GEMINI_CROSSCHECKED", "ROUTER_CROSSCHECKED"].includes(
-                      review.engine,
-                    )
-                  ? `${review.engine.startsWith("ROUTER") ? "Vision 9Router" : "Gemini"} dengan pemeriksaan OCR lokal`
-                  : review.engine === "ROUTER_VISION"
-                    ? "Vision 9Router"
-                    : "Gemini"}
-              . {review.providerNotice}
-            </p>
-            <p>
-              Periksa nama, kolom gizi, ukuran sajian dan urutan komposisi. Isi
-              bagian gizi yang kosong sebelum menganalisis. Harga bersifat
-              opsional.
-            </p>
-            <div className="photo-previews">
-              {photoPreviews.map((url, index) => (
-                <PhotoInspector
-                  key={url}
-                  url={url}
-                  index={index}
-                  alt={`Foto label ${index + 1} yang diunggah`}
-                />
-              ))}
-            </div>
-            {review.issues.length > 0 && (
-              <details open>
-                <summary>
-                  Bagian yang perlu diperiksa ({review.issues.length})
-                </summary>
-                <ul>
-                  {review.issues.map((issue, i) => (
-                    <li key={i}>{issue}</li>
-                  ))}
-                </ul>
-              </details>
-            )}
-            <details>
-              <summary>Teks terbaca dan konversi satuan</summary>
-              <p>
-                Judul kolom: {review.evidence.basisText ?? "Belum terbaca"}.
-                Sajian: {review.evidence.servingText ?? "Belum terbaca"}.
-              </p>
-              <dl>
-                {nutrientLabels.map(([key, label]) => (
-                  <div key={key}>
-                    <dt>{label}</dt>
-                    <dd>
-                      {review.evidence.nutritionText[key] ?? "Belum terbaca"}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-              {review.conversions.map((line, i) => (
-                <p key={i}>{line}</p>
-              ))}
-            </details>
-            {review.rawText && (
-              <details>
-                <summary>Teks OCR lokal untuk dicocokkan</summary>
-                <pre className="ocr-raw-text">{review.rawText}</pre>
-              </details>
-            )}
-          </section>
+          <OcrReviewPanel review={review} photoPreviews={photoPreviews} />
         )}
         {catalogueDraft && mode === "label" && (
           <div className="notice mb-6">
@@ -567,110 +431,12 @@ export function ScannerConsole({ historyId }: { historyId?: string }) {
             setReviewConfirmed(false);
           }}
         >
-          <fieldset
-            className="form-grid"
+          <LabelFields
             hidden={mode !== "label"}
             disabled={mode !== "label" || busy}
-          >
-            <legend className="sr-only">Informasi label untuk diperiksa</legend>
-            <details
-              className="label-form-section full"
-              data-editor="identity"
-              open={editorSection === "identity"}
-              onToggle={(e) => {
-                if (e.currentTarget.open) setEditorSection("identity");
-              }}
-            >
-              <summary>01 · Identitas & komposisi</summary>
-              <div className="form-grid">
-                <label className="field full">
-                  Nama produk
-                  <input name="name" required maxLength={250} />
-                </label>
-                <label className="field">
-                  Merek
-                  <input name="brand" maxLength={150} />
-                </label>
-                <label className="field">
-                  Kategori
-                  <select name="category">
-                    {categorySchema.options.map((c) => (
-                      <option key={c} value={c}>
-                        {c.replaceAll("_", " ").toLowerCase()}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="field full">
-                  Komposisi sesuai urutan, pisahkan dengan koma
-                  <textarea
-                    name="ingredients"
-                    rows={3}
-                    required
-                    maxLength={15000}
-                  />
-                </label>
-              </div>
-            </details>
-            <details
-              className="label-form-section full"
-              data-editor="nutrition"
-              open={editorSection === "nutrition"}
-              onToggle={(e) => {
-                if (e.currentTarget.open) setEditorSection("nutrition");
-              }}
-            >
-              <summary>02 · Gizi per sajian & harga</summary>
-              <div className="form-grid nutrition-fields">
-                <label className="field">
-                  Harga per sajian (Rp)
-                  <input type="number" name="price" min={1} max={10000000} />
-                </label>
-                <label className="field">
-                  Ukuran sajian (g/ml)
-                  <input
-                    type="number"
-                    name="serving"
-                    min={0.1}
-                    max={10000}
-                    step="any"
-                    required
-                  />
-                </label>
-
-                {nutrientLabels.map(([key, label]) => (
-                  <label key={key} className="field">
-                    {label}, per sajian
-                    <input
-                      type="number"
-                      name={key}
-                      min={0}
-                      max={
-                        key === "sodiumMg"
-                          ? 100000
-                          : key === "caloriesKcal"
-                            ? 10000
-                            : 1000
-                      }
-                      step="any"
-                      required
-                    />
-                  </label>
-                ))}
-                <details className="full optional-label-fields">
-                  <summary>Tambahkan rasa atau klaim kemasan</summary>
-                  <label className="field full">
-                    Rasa atau fungsi, pisahkan dengan koma
-                    <input name="tags" maxLength={500} />
-                  </label>
-                  <label className="field full">
-                    Klaim kemasan (opsional), pisahkan dengan titik koma
-                    <input name="claims" maxLength={1000} />
-                  </label>
-                </details>
-              </div>
-            </details>
-          </fieldset>
+            section={editorSection}
+            onSection={setEditorSection}
+          />
           <fieldset hidden={mode !== "text"} disabled={mode !== "text" || busy}>
             <label className="field full">
               Salin nama, komposisi dan seluruh informasi gizi
@@ -857,29 +623,11 @@ export function ScannerConsole({ historyId }: { historyId?: string }) {
             setFastReview(null);
             scan.reset();
             extraction.reset();
-            const url = new URL(location.href);
-            url.searchParams.delete("history");
-            url.hash = "";
-            window.history.replaceState(window.history.state, "", url);
+            clearResultUrl();
           }}
           onEdit={() => {
-            const values = {
-              name: photoResult.name,
-              brand: photoResult.brand,
-              category: photoResult.category,
-              serving: photoResult.servingSizeGrams ?? "",
-              ingredients: photoResult.ingredientsText,
-              ...photoResult.nutrition,
-            };
-            for (const [name, value] of Object.entries(values)) {
-              const input = formRef.current?.elements.namedItem(name);
-              if (
-                input instanceof HTMLInputElement ||
-                input instanceof HTMLTextAreaElement ||
-                input instanceof HTMLSelectElement
-              )
-                input.value = value === null ? "" : String(value);
-            }
+            // "Koreksi angka": isi form pake hasil foto, terus pindah ke tab Label lengkap.
+            if (formRef.current) fillLabelForm(formRef.current, photoResult);
             setReview(photoResult);
             setMode("label");
             setLabelExpanded(true);
@@ -888,280 +636,32 @@ export function ScannerConsole({ historyId }: { historyId?: string }) {
         />
       )}
       {result && (
-        <div
-          className="scan-results"
-          aria-live="polite"
-          aria-busy={scan.isPending}
+        <AnalysisResult
+          result={result}
           hidden={workspace !== "result"}
-        >
-          <section className="result-header">
-            <div className="result-heading-row">
-              <h1 ref={resultHeading} tabIndex={-1}>
-                {result.extractedProductData.name}
-              </h1>
-              <p className={`status status-${result.aiVerdict.medicalStatus}`}>
-                {profileStatusLabels[result.aiVerdict.medicalStatus]}
-              </p>
-            </div>
-            {!scan.data && history.data && (
-              <p className="history-restored">
-                Hasil tersimpan ·{" "}
-                {new Date(history.data.createdAt).toLocaleDateString("id-ID")} ·
-                memakai profil saat itu.{" "}
-                <Link href="/history">Kembali ke riwayat</Link>
-              </p>
-            )}
-            {detail === "overview" && summaryHealth && (
-              <QuickVerdict
-                result={result}
-                health={summaryHealth}
-                onSwaps={() => setDetail("swaps")}
-              />
-            )}
-            <nav
-              className="result-navigation"
-              aria-label="Telusuri hasil analisis"
-            >
-              <a
-                href="#hasil-ringkas"
-                aria-current={detail === "overview" ? "page" : undefined}
-                onClick={() => setDetail("overview")}
-              >
-                Ringkasan
-              </a>
-              <a
-                href="#komposisi"
-                aria-current={detail === "ingredients" ? "page" : undefined}
-                onClick={() => setDetail("ingredients")}
-              >
-                Komposisi
-              </a>
-              <a
-                href="#sumber-gula"
-                aria-current={detail === "sugar" ? "page" : undefined}
-                onClick={() => setDetail("sugar")}
-              >
-                Sumber gula
-              </a>
-              <a
-                href="#pilihan-pengganti"
-                aria-current={detail === "swaps" ? "page" : undefined}
-                onClick={() => setDetail("swaps")}
-              >
-                Pilihan pengganti
-              </a>
-            </nav>
-            <div className="result-actions">
-              <a
-                className="button button-secondary"
-                href="#label-entry"
-                onClick={showEntry}
-              >
-                Periksa label lain
-              </a>
-              <a
-                className="button button-ghost"
-                href="#contoh-analisis"
-                onClick={showExamples}
-              >
-                Contoh lainnya
-              </a>
-            </div>
-            <details className="result-more" hidden={detail !== "overview"}>
-              <summary>Gizi lengkap, sumber & penjelasan</summary>
-              <details
-                className="result-verdict"
-                hidden={detail !== "overview"}
-              >
-                <summary>Penjelasan lebih rinci</summary>
-                <p>{result.aiVerdict.explanation}</p>
-              </details>
-              <details className="result-provenance">
-                <summary>Asal label dan batas pembacaan</summary>
-                <p className="muted text-sm">
-                  {result.extractedProductData.source.note}
-                </p>
-                {result.extractedProductData.source.url && (
-                  <a
-                    href={result.extractedProductData.source.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-link text-sm"
-                  >
-                    Sumber label produk
-                  </a>
-                )}
-              </details>
-              <details
-                className="nutrition-detail"
-                hidden={detail !== "overview"}
-              >
-                <summary>Angka gizi & harga lainnya</summary>
-                <dl className="metric-strip">
-                  {(
-                    [
-                      ["caloriesKcal", "Energi / sajian", "kkal"],
-                      ["saturatedFatGrams", "Lemak jenuh / sajian", "g"],
-                      ["fiberGrams", "Serat / sajian", "g"],
-                    ] as const
-                  ).map(([key, label, unit]) => (
-                    <div key={key}>
-                      <dt>{label}</dt>
-                      <dd>
-                        {decimal(result.extractedProductData.nutrition[key])}{" "}
-                        <span className="text-base">{unit}</span>
-                      </dd>
-                    </div>
-                  ))}
-
-                  <div>
-                    <dt>Gula / sajian</dt>
-                    <dd>
-                      {decimal(
-                        result.extractedProductData.nutrition.sugarGrams,
-                      )}{" "}
-                      <span className="text-base">g</span>
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Natrium / sajian</dt>
-                    <dd>
-                      {decimal(result.extractedProductData.nutrition.sodiumMg)}{" "}
-                      <span className="text-base">mg</span>
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Protein / sajian</dt>
-                    <dd>
-                      {decimal(
-                        result.extractedProductData.nutrition.proteinGrams,
-                      )}{" "}
-                      <span className="text-base">g</span>
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>
-                      Harga / sajian{" "}
-                      {result.extractedProductData.priceIdr !== null &&
-                      result.extractedProductData.priceSource === "ESTIMATE"
-                        ? "(estimasi)"
-                        : ""}
-                    </dt>
-                    <dd className="!text-2xl">
-                      {rupiah(result.extractedProductData.priceIdr)}
-                    </dd>
-                  </div>
-                </dl>
-              </details>
-              <details className="notice" hidden={detail !== "overview"}>
-                <summary>Sumber analisis & keterbatasan</summary>
-                <p>{result.notice}</p>
-                <details className="mt-2">
-                  <summary>Rincian analisis</summary>
-                  <p className="muted text-sm mb-0">
-                    {result.cacheHit ? "Cache sesuai profil" : "Analisis baru"}{" "}
-                    · {decimal(result.executionTimeMs)} ms · NOVA{" "}
-                    {result.extractedProductData.novaGroup} (heuristik) · Klaim:{" "}
-                    {claimStatusLabels[result.aiVerdict.claimStatus]}
-                  </p>
-                </details>
-              </details>
-            </details>
-          </section>
-          <div className="result-detail" hidden={detail !== "ingredients"}>
-            <XRayIngredientCard analysis={result} />
-          </div>
-          <div className="result-detail" hidden={detail !== "sugar"}>
-            <SugarSplittingChart analysis={result} />
-          </div>
-          <details
-            className="panel population-detail"
-            hidden={detail !== "overview"}
-          >
-            <summary>Konteks populasi pembanding</summary>
-            <p>
-              Persentil gula:{" "}
-              {result.percentiles.sugarPercentileRank ?? "belum tersedia"} ·
-              Persentil natrium:{" "}
-              {result.percentiles.sodiumPercentileRank ?? "belum tersedia"} ·
-              Populasi: {result.percentiles.population} label.
-            </p>
-            <p className="muted text-sm">{result.percentiles.basis}</p>
-            <p className="muted text-sm mb-0">
-              Biaya per gram protein:{" "}
-              {result.nutritionScore.costPerGramProteinIdr === null
-                ? "Tidak dihitung, harga belum diisi atau protein nol"
-                : rupiah(result.nutritionScore.costPerGramProteinIdr)}
-              . Proksi GL gula:{" "}
-              {result.nutritionScore.sugarOnlyGlycemicLoadProxy === null
-                ? "Tidak dihitung, GI spesifik belum terverifikasi"
-                : decimal(result.nutritionScore.sugarOnlyGlycemicLoadProxy)}
-              .
-            </p>
-          </details>
-          <div className="result-detail" hidden={detail !== "swaps"}>
-            <ParetoSwapMatrix analysis={result} />
-          </div>
-        </div>
+          detail={detail}
+          onDetail={setDetail}
+          health={summaryHealth}
+          restoredAt={!scan.data ? history.data?.createdAt : undefined}
+          scanPending={scan.isPending}
+          headingRef={resultHeading}
+          onEntry={showEntry}
+          onExamples={showExamples}
+        />
       )}
-      <aside
-        className="panel sample-panel"
-        id="contoh-analisis"
-        tabIndex={-1}
+      <PresetPanel
         hidden={workspace !== "examples"}
-      >
-        {scan.isPending && (
-          <p className="notice" role="status">
-            Memeriksa contoh dan mencari pembanding…
-          </p>
-        )}
-        {scan.error && (
-          <p className="error-text" role="alert">
-            {scan.error.message}
-          </p>
-        )}
-        <h2>Coba contoh analisis</h2>
-        <p className="muted text-sm">
-          Pilih contoh untuk melihat cara kerja pemeriksaan. Resep dan gizi
-          bersifat ilustratif, bukan klaim tentang merek riil.
-        </p>
-        {presets.isPending ? (
-          <p role="status">Memuat studi kasus…</p>
-        ) : presets.error ? (
-          <div>
-            <p role="alert" className="error-text">
-              {presets.error.message}
-            </p>
-            <Button variant="secondary" onClick={() => presets.refetch()}>
-              Muat ulang studi kasus
-            </Button>
-          </div>
-        ) : !presets.data?.presets.length ? (
-          <p className="muted">
-            Contoh analisis belum tersedia. Anda tetap dapat memasukkan label
-            sendiri.
-          </p>
-        ) : (
-          <div className="preset-list">
-            {presets.data.presets.map((p, i) => (
-              <button
-                key={p.id}
-                className="preset-button"
-                disabled={busy}
-                aria-pressed={activeCase === p.id}
-                onClick={() => {
-                  setActiveCase(p.id);
-                  setFormError("");
-                  scan.mutate({ presetId: p.id });
-                }}
-              >
-                <span className="preset-number">0{i + 1}</span>
-                <span>{p.name}</span>
-              </button>
-            ))}
-          </div>
-        )}
-      </aside>
+        presets={presets}
+        activeCase={activeCase}
+        busy={busy}
+        scanPending={scan.isPending}
+        scanError={scan.error}
+        onChoose={(presetId) => {
+          setActiveCase(presetId);
+          setFormError("");
+          scan.mutate({ presetId });
+        }}
+      />
     </div>
   );
 }

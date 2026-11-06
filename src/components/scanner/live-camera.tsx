@@ -14,6 +14,11 @@ type Props = {
   onRemove: (index: number) => void;
   onGallery: () => void;
 };
+/**
+ * Kamera langsung di halaman scan (getUserMedia).
+ * Kamera dimatiin otomatis kalau pindah tab, halaman disembunyiin, atau foto lagi diproses,
+ * biar lampu kamera ga nyala terus & baterai ga boros.
+ */
 export function LiveCamera({
   active,
   files,
@@ -23,6 +28,8 @@ export function LiveCamera({
 }: Props) {
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
+  // Nomor "tiket" tiap kali kamera dinyalain. Kalau user keburu matiin/ganti kamera
+  // sebelum izin kamera beres, hasil request lama dibuang (ngecek tiketnya udah beda).
   const ticket = useRef(0);
   const activeRef = useRef(active);
   activeRef.current = active;

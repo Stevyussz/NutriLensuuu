@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-/** Indeterminate reading motion: no invented progress or internal reasoning transcript. */
+/** Animasi "lagi baca" pas nunggu AI. Sengaja ga pake persen/progress palsu, soalnya kita emang ga tau kapan selesainya. */
 export function NaraThinking({
   task = "photo",
   compact = false,

@@ -6,6 +6,7 @@ import type { PhotoReview } from "@/core/ai/vision-contract";
 import { Button } from "../ui/button";
 import { NaraThinking } from "./nara-thinking";
 
+/** Penjelasan singkat otomatis dari Nara di ringkasan. Kalau AI gagal, pake teks fallback dari server. */
 export function NaraBrief({
   review,
   fallback,
@@ -36,9 +37,7 @@ export function NaraBrief({
   });
   return (
     <div className="nara-brief">
-      {brief.isFetching && (
-        <NaraThinking task="question" compact />
-      )}
+      {brief.isFetching && <NaraThinking task="question" compact />}
       {brief.data?.mode === "AI_GUIDED" ? (
         <>
           <h3 className="photo-choice-title">Kenapa pilihan ini?</h3>

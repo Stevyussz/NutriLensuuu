@@ -12,6 +12,10 @@ import {
 import type { Analysis } from "@/core/analysis-schema";
 import { decimal, rupiah } from "@/core/utils";
 import { scoreNutrition } from "@/core/algorithms/nutrition-scorer";
+/**
+ * Tabel produk pengganti hasil pipeline Pareto di Mongo (lihat pareto-aggregation.ts).
+ * Semua yang tampil di sini udah lolos syarat: gula lebih rendah, protein ga turun, ga "kalah telak" sama kandidat lain.
+ */
 export function ParetoSwapMatrix({ analysis }: { analysis: Analysis }) {
   const product = analysis.extractedProductData;
   const selected = analysis.paretoSwaps.filter((s) =>

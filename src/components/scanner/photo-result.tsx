@@ -18,6 +18,7 @@ import {
   AlternativesPanel,
 } from "./photo-alternatives";
 import { Button } from "../ui/button";
+import { SugarSplitHighlight } from "./sugar-split-highlight";
 const fields = [
   ["sugarGrams", "Gula", "g"],
   ["sodiumMg", "Natrium", "mg"],
@@ -45,6 +46,7 @@ export function PhotoResult({
   onUpdate: (review: PhotoReview) => void;
 }) {
   const decision = photoDecision(review, health);
+  const compositionMetrics = decision.ingredientInsights.compositionMetrics;
   const alternatives = usePhotoAlternatives(review);
   const heading = useRef<HTMLHeadingElement>(null);
   const [editing, setEditing] = useState(false);
@@ -95,11 +97,6 @@ export function PhotoResult({
           >
             <h2 id="photo-decision-title">{decision.title}</h2>
             <p className="quick-action">{decision.action}</p>
-            <AlternativesHint
-              data={alternatives.data}
-              onOpen={() => onDetail("swaps")}
-            />
-            <NaraBrief review={review} fallback={decision.takeaway} />
             <dl className="quick-numbers">
               <div>
                 <dt>Gula / {decision.amountBasis}</dt>
@@ -119,6 +116,32 @@ export function PhotoResult({
               </div>
             </dl>
             <p className="photo-pack">{decision.portionNote}</p>
+            {/* Urutan sengaja: angka -> temuan gula -> tombol aksi dulu,
+                baru penjelasan & disclaimer di bawah (dilipat). Biar orang yang
+                lagi berdiri di depan rak langsung dapet intinya. */}
+            <SugarSplitHighlight
+              metrics={compositionMetrics}
+              onOpen={() => onDetail("sugar")}
+            />
+            <div className="photo-result-actions">
+              <Button onClick={onNew}>
+                {decision.needsVision
+                  ? "Scan ulang dengan vision"
+                  : !decision.hasNutrition
+                    ? "Foto tabel gizi"
+                    : review.nutrition.sugarGrams === null
+                      ? "Foto ulang baris gula"
+                      : "Scan produk pembanding"}
+              </Button>
+              <Button variant="ghost" onClick={() => setEditing((v) => !v)}>
+                Koreksi angka bila perlu
+              </Button>
+            </div>
+            <AlternativesHint
+              data={alternatives.data}
+              onOpen={() => onDetail("swaps")}
+            />
+            <NaraBrief review={review} fallback={decision.takeaway} />
             <details className="photo-profile-context">
               <summary>Gulanya berasal dari apa?</summary>
               <p>{decision.ingredientInsights.summary}</p>
@@ -181,20 +204,6 @@ export function PhotoResult({
                 Dasar perbandingan gula WHO
               </a>
             </details>
-            <div className="photo-result-actions">
-              <Button onClick={onNew}>
-                {decision.needsVision
-                  ? "Scan ulang dengan vision"
-                  : !decision.hasNutrition
-                    ? "Foto tabel gizi"
-                    : review.nutrition.sugarGrams === null
-                      ? "Foto ulang baris gula"
-                      : "Scan produk pembanding"}
-              </Button>
-              <Button variant="ghost" onClick={() => setEditing((v) => !v)}>
-                Koreksi angka bila perlu
-              </Button>
-            </div>
           </section>
         )}
         <nav className="result-navigation" aria-label="Telusuri hasil foto">
@@ -221,6 +230,14 @@ export function PhotoResult({
               {review.ingredientsText ||
                 "Daftar komposisi belum ada pada foto. Tidak perlu menyalin semuanya untuk membaca ringkasan gula di atas."}
             </p>
+            {compositionMetrics && (
+              <p>
+                Heuristik pengolahan NOVA {compositionMetrics.novaGroup} dari{" "}
+                {compositionMetrics.orderedIngredients.length} bahan berurutan
+                yang terbaca. Klasifikasi ini menilai penanda formulasi dalam
+                komposisi, bukan proses pabrik yang terverifikasi.
+              </p>
+            )}
             {decision.ingredientInsights.recognized.length > 0 && (
               <ul>
                 {decision.ingredientInsights.recognized.map((ingredient) => (
@@ -261,6 +278,49 @@ export function PhotoResult({
               sirup, atau madu dalam komposisi bukan ukuran gram gula.
             </p>
             <p>{decision.ingredientInsights.summary}</p>
+            {compositionMetrics &&
+              compositionMetrics.orderedIngredients.length > 1 && (
+                <>
+                  <p>
+                    {compositionMetrics.splitting.isSugarSplittingDetected
+                      ? `Pola pemisahan sumber gula terdeteksi oleh model posisi: gabungan sumber gula (${decimal(compositionMetrics.splitting.totalEstimatedSugarWeight)}%) melampaui estimasi bahan pertama (${decimal(compositionMetrics.splitting.firstIngredientWeight)}%).`
+                      : `Model posisi komposisi: gabungan sumber gula (${decimal(compositionMetrics.splitting.totalEstimatedSugarWeight)}%) tidak melampaui estimasi bahan pertama (${decimal(compositionMetrics.splitting.firstIngredientWeight)}%).`}
+                  </p>
+                  <details className="photo-profile-context">
+                    <summary>
+                      Lihat urutan komposisi setelah sumber gula digabung
+                    </summary>
+                    <p>{compositionMetrics.splitting.limitation}</p>
+                    <div className="table-scroll">
+                      <table className="rank-table">
+                        <thead>
+                          <tr>
+                            <th scope="col">Urutan</th>
+                            <th scope="col">Bahan</th>
+                            <th scope="col">Bobot model</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {compositionMetrics.splitting.consolidatedRank.map(
+                            (item) => (
+                              <tr
+                                key={item.rank}
+                                className={
+                                  item.isSugar ? "sugar-row" : undefined
+                                }
+                              >
+                                <td>{item.rank}</td>
+                                <td>{item.name}</td>
+                                <td>{decimal(item.weight)}%</td>
+                              </tr>
+                            ),
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  </details>
+                </>
+              )}
           </section>
         )}
         {detail === "swaps" && (

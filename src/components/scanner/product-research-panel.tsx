@@ -9,6 +9,10 @@ const date = (text: string) =>
     dateStyle: "medium",
     timeStyle: "short",
   });
+/**
+ * Panel "sumber produk": jalan di belakang layar setelah ringkasan muncul.
+ * Data dari internet cuma ditampilin sebagai pembanding, ga pernah nimpa angka dari foto.
+ */
 export function ProductResearchPanel({ review }: { review: PhotoReview }) {
   const research = useQuery({
     queryKey: [
