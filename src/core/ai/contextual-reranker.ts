@@ -108,6 +108,10 @@ export function deterministicSwapSafe(
     )
   );
 }
+// AI di sini cuma nyusun kalimat; hasil deterministiknya udah siap duluan.
+// Jadi kalau provider lagi lemot/overload, mending cepet nyerah daripada user nunggu 45 detik.
+const RERANK_TIMEOUT_MS = 10000;
+
 /**
  * AI boleh ngurutin & ngejelasin produk pengganti, tapi cuma dari ID kandidat yang kita kasih.
  * Status keamanan dari aturan di atas ga bisa diturunin sama AI.
@@ -137,6 +141,8 @@ export async function contextualRerank(
       baseline,
     }),
     responseSchema,
+    [],
+    RERANK_TIMEOUT_MS,
   );
   const parsed = verdictSchema.parse(response);
   // AI cuma ngejelasin. Kandidat yang lebih murah & lolos syarat ga boleh dibuang sama AI.
