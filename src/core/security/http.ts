@@ -2,7 +2,10 @@ import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 import { HttpError } from "./errors";
 export { HttpError } from "./errors";
-/** Rejects cross-site state changes; forwarded hosts are never trusted implicitly. O(1). */
+/**
+ * Proteksi CSRF: request yang ngubah data harus punya header Origin dari alamat app kita sendiri.
+ * Website lain ga bisa nyuruh browser user ngirim request atas nama dia.
+ */
 export function assertOrigin(request: Request): void {
   const platformOrigins =
     process.env.VERCEL === "1"
@@ -39,7 +42,7 @@ export function assertOrigin(request: Request): void {
       "Asal permintaan tidak diizinkan. Muat ulang dari alamat aplikasi.",
     );
 }
-/** Caps streaming body bytes before parsing JSON. O(b) time and memory, b<=limit. */
+/** Baca body request sambil ngitung ukurannya. Kalau lewat batas langsung stop, biar server ga disuruh nampung file raksasa. */
 export async function readBytes(
   request: Request,
   limit: number,

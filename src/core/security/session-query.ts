@@ -1,9 +1,9 @@
 import type { Db } from "mongodb";
 import type { User } from "../db/collections";
 
-/** Resolves an unexpired, non-revoked session and its current user in one DB round trip.
- * @param db Database. @param hash SHA-256 token digest. @param now Explicit expiry cutoff.
- * O(log s + log u) indexed lookups; no user/profile cache delays expiry or revocation.
+/**
+ * Cari sesi yang masih berlaku + data user-nya sekaligus (pake $lookup), jadi cuma sekali bolak-balik ke DB.
+ * Ga di-cache, biar kalau sesi dicabut/expired langsung kerasa saat itu juga.
  */
 export async function findSessionUser(
   db: Db,

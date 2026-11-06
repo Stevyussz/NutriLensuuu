@@ -1,9 +1,11 @@
 import { HttpError } from "./http";
 const windows = new Map<string, number[]>();
 let lastSweep = 0;
-/** Exact sliding window per process; bounded key count prevents unbounded attacker memory.
- * @param key Route + IP or authenticated ID. @param limit Allowed hits per window.
- * O(h+k) on sweep, O(h) otherwise, h<=limit and k<=10000. Deploy a single app replica.
+/**
+ * Rate limit sliding window di memori (dipake kalau ga di Vercel).
+ * Tiap key nyimpen daftar waktu request; yang lebih tua dari window dibuang.
+ * Jumlah key dibatesin 10.000 biar memori ga bisa dibanjirin penyerang.
+ * Karena nyimpennya di memori proses, app-nya harus jalan 1 replika aja.
  */
 export function enforceRateLimit(
   key: string,

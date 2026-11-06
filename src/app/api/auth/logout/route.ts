@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { getDb } from "@/core/db/client";
 import { cookieName, tokenHash } from "@/core/security/session";
 import { apiError, assertOrigin } from "@/core/security/http";
+/** POST /api/auth/logout: hapus sesi di DB + hapus cookie-nya. */
 export async function POST(request: Request) {
   try {
     assertOrigin(request);

@@ -1,7 +1,8 @@
 import { HttpError } from "./http";
 import { MAX_SCAN_PHOTO_BYTES } from "../scan-photo-limits";
-/** Verifies signature, size and closing structure; image bytes remain untrusted, never executed.
- * @param bytes Uploaded bytes. O(1) signature and structure checks; size capped at 5 MiB.
+/**
+ * Cek file beneran gambar dari byte awalnya (magic number), bukan dari nama/ekstensi file.
+ * Cuma JPEG, PNG, WEBP, maksimal 5 MB. File ini ga pernah disajiin ulang atau dijalanin.
  */
 export function validateImage(
   bytes: Uint8Array,

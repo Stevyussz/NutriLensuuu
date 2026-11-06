@@ -14,13 +14,17 @@ import {
   HttpError,
   readJson,
 } from "@/core/security/http";
-import { enforceRequestLimit } from "@/core/security/shared-rate-limiter";
-import { requestIp } from "@/core/security/rate-limiter";
+import { enforceClientLimit } from "@/core/security/shared-rate-limiter";
 
+/**
+ * POST /api/auth/register: bikin akun.
+ * Kalau lagi jadi tamu, akun tamunya yang di-upgrade jadi USER, jadi profil & riwayatnya ga ilang.
+ * Email dobel ditangkep dari error unique index Mongo (kode 11000).
+ */
 export async function POST(request: Request) {
   try {
     assertOrigin(request);
-    await enforceRequestLimit(`register:${requestIp(request)}`, 5);
+    await enforceClientLimit(request, "register", 5);
     const input = registrationSchema.parse(await readJson(request));
     let current: User | null = null;
     try {
@@ -37,20 +41,18 @@ export async function POST(request: Request) {
     const passwordHash = hashPassword(input.password);
     const id = current?._id ?? new ObjectId();
     if (current) {
-      const result = await db
-        .collection<User>("users")
-        .updateOne(
-          { _id: id, role: "GUEST" },
-          {
-            $set: {
-              name: input.name,
-              email: input.email,
-              passwordHash,
-              role: "USER",
-            },
-            $inc: { profileVersion: 1 },
+      const result = await db.collection<User>("users").updateOne(
+        { _id: id, role: "GUEST" },
+        {
+          $set: {
+            name: input.name,
+            email: input.email,
+            passwordHash,
+            role: "USER",
           },
-        );
+          $inc: { profileVersion: 1 },
+        },
+      );
       if (!result.matchedCount)
         throw new HttpError(409, "Sesi berubah. Muat ulang sebelum mendaftar.");
     } else {

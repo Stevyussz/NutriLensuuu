@@ -10,6 +10,10 @@ import {
   readJson,
   HttpError,
 } from "@/core/security/http";
+/**
+ * POST /api/auth/revoke: cabut sesi di perangkat lain (atau perangkat ini).
+ * Filter-nya pake userId juga, jadi ga bisa nyabut sesi punya orang lain.
+ */
 export async function POST(request: Request) {
   try {
     assertOrigin(request);

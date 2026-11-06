@@ -13,7 +13,10 @@ import { findSessionUser } from "./session-query";
 export const cookieName = "bongkar_session";
 export const tokenHash = (token: string) =>
   createHash("sha256").update(token).digest("hex");
-/** Salted scrypt credential derivation, fixed work factor per call. O(N*r*p) time, O(N*r) memory. */
+/**
+ * Hash password pake scrypt + salt acak. Formatnya "salt:hash".
+ * scrypt sengaja lambat & makan memori, biar nebak password jutaan kali jadi mahal.
+ */
 export function hashPassword(password: string): string {
   const salt = randomBytes(16).toString("hex");
   return `${salt}:${scryptSync(password, salt, 64).toString("hex")}`;
@@ -26,8 +29,10 @@ export function verifyPassword(password: string, stored: string): boolean {
     Buffer.from(hash, "hex"),
   );
 }
-/** Persists only SHA-256 of 256-bit random session secret; replaces the caller's previous session.
- * @param userId Account to authenticate. @param request Device metadata. O(log s) indexed writes.
+/**
+ * Bikin sesi login baru. Token acak 256-bit dikirim ke browser lewat cookie HttpOnly,
+ * yang disimpen di DB cuma hash SHA-256-nya. Jadi kalau DB bocor, tokennya tetap ga bisa dipake.
+ * Sesi lama di browser yang sama dihapus dulu.
  */
 export async function createSession(
   userId: ObjectId,
@@ -67,7 +72,10 @@ export async function createSession(
     expires: expiresAt,
   });
 }
-/** Checks expiry explicitly because TTL cleanup is asynchronous. O(log s + log u). */
+/**
+ * Ambil user yang lagi login dari cookie, kalau ga ada lempar 401.
+ * Expired-nya dicek manual juga, soalnya TTL Mongo ngehapusnya ga langsung (bisa telat ~1 menit).
+ */
 export async function requireUser(): Promise<User> {
   const token = (await cookies()).get(cookieName)?.value;
   if (!token || !/^[a-f0-9]{64}$/.test(token))
