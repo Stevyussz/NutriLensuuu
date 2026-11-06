@@ -14,7 +14,7 @@ test("source age does not become fresh through future or invalid timestamps", ()
   assert.equal(sourceFreshness("invalid", now), "STALE");
 });
 test("a full bundle is validated before seed writes; count mismatch and future dates reject", async () => {
-  const stage = await mkdtemp(join(tmpdir(), "bongkar-quality-"));
+  const stage = await mkdtemp(join(tmpdir(), "nutrilens-quality-"));
   try {
     await cp(resolve("data"), stage, { recursive: true });
     const baseline = await loadDataBundle(stage);

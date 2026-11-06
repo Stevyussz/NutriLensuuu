@@ -25,7 +25,7 @@ export async function getDb(): Promise<Db> {
       });
   }
   const client = await globalDb.mongoConnection;
-  const db = client.db(process.env.MONGODB_DB ?? "bongkar_label");
+  const db = client.db(process.env.MONGODB_DB ?? "nutrilens");
   globalDb.mongoIndexes ??= ensureIndexes(db).catch((error: unknown) => {
     globalDb.mongoIndexes = undefined;
     throw error;

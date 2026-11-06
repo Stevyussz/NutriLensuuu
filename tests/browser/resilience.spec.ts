@@ -12,19 +12,20 @@ test("all public entry points reuse the same private session without assumed con
     .click();
   await page.waitForURL("**/scanner");
   const token = (await context.cookies()).find(
-    (c) => c.name === "bongkar_session",
+    (c) => c.name === "nutrilens_session",
   )?.value;
   expect(token).toBeTruthy();
   const profile = await page.request.get("/api/profile");
   expect((await profile.json()).healthProfile.conditions).toEqual([]);
-  await page.getByRole("link", { name: "Bongkar Label", exact: true }).click();
+  await page.getByRole("link", { name: /^Nutri ?Lens$/ }).click();
   await page
     .getByRole("button", { name: /^(?:Mulai )?[Ss]can label$/, exact: true })
     .first()
     .click();
   await page.waitForURL("**/scanner");
   expect(
-    (await context.cookies()).find((c) => c.name === "bongkar_session")?.value,
+    (await context.cookies()).find((c) => c.name === "nutrilens_session")
+      ?.value,
   ).toBe(token);
   await page
     .getByRole("button", { name: "Label lengkap", exact: true })

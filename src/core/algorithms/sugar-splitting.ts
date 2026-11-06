@@ -1,7 +1,7 @@
 import type { Ingredient } from "../db/collections";
 
 /**
- * Inti BongkarLabel: deteksi gula yang "dipecah" ke beberapa nama.
+ * Inti NutriLens: deteksi gula yang "dipecah" ke beberapa nama.
  *
  * Label cuma ngasih URUTAN bahan (dari yang paling banyak), bukan beratnya.
  * Jadi berat tiap bahan kita perkirakan dari posisinya:

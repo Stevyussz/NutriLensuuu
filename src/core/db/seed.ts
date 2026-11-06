@@ -22,7 +22,7 @@ export async function seed(directory?: string) {
   const explicitDirectory = Boolean(directory);
   if (!directory) {
     const persisted = join(
-      process.env.DATA_RUNTIME_DIRECTORY || "/var/lib/bongkar-data",
+      process.env.DATA_RUNTIME_DIRECTORY || "/var/lib/nutrilens-data",
       "current",
     );
     directory = await access(persisted)
@@ -34,7 +34,7 @@ export async function seed(directory?: string) {
     process.env.MONGODB_URI ?? "mongodb://localhost:27017",
   ).connect();
   try {
-    const db = client.db(process.env.MONGODB_DB ?? "bongkar_label");
+    const db = client.db(process.env.MONGODB_DB ?? "nutrilens");
     await ensureIndexes(db);
     const active = await db
       .collection("dataset_state")
@@ -139,7 +139,7 @@ export async function seed(directory?: string) {
           $setOnInsert: {
             _id: new ObjectId(),
             email: process.env.INITIAL_USER_EMAIL.toLowerCase(),
-            name: "Pengguna BongkarLabel",
+            name: "Pengguna NutriLens",
             passwordHash: hashPassword(process.env.INITIAL_USER_PASSWORD),
             role: "USER",
             healthProfile: defaultHealth,

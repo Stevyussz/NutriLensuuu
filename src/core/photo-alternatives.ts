@@ -467,8 +467,7 @@ async function discover(tag: string): Promise<CatalogueProduct[]> {
       redirect: "error",
       signal: AbortSignal.timeout(7000),
       headers: {
-        "User-Agent":
-          "BongkarLabel/1.0 (https://github.com/Stevyussz/NutriLens)",
+        "User-Agent": "NutriLens/1.0 (https://github.com/Stevyussz/NutriLens)",
         Accept: "application/json",
       },
     });

@@ -23,7 +23,7 @@ export function Navigation({ isGuest = true }: { isGuest?: boolean }) {
     <aside className="app-navigation">
       <header className="app-header">
         <Link href="/" className="wordmark">
-          Bongkar<span>Label</span>
+          Nutri<span>Lens</span>
           <span className="wordmark-dot" />
         </Link>
         <div className="account-actions">

@@ -32,7 +32,7 @@ async function observedPrices(): Promise<unknown[]> {
         signal: AbortSignal.timeout(7000),
         headers: {
           "User-Agent":
-            "BongkarLabel/1.0 (https://github.com/Stevyussz/NutriLens)",
+            "NutriLens/1.0 (https://github.com/Stevyussz/NutriLens)",
         },
       },
     );

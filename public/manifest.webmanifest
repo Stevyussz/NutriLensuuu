@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "BongkarLabel",
-  "short_name": "BongkarLabel",
+  "name": "NutriLens",
+  "short_name": "NutriLens",
   "description": "Scan label pangan, pahami gula dan komposisinya bersama Nara.",
   "lang": "id",
   "start_url": "/scanner",

@@ -33,7 +33,7 @@ test("photo evidence accepts six views, rejects excess, and retains every view",
   );
 });
 test("vision receives all six images in order in one request and keeps their evidence", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "bongkar-six-"));
+  const dir = await mkdtemp(join(tmpdir(), "nutrilens-six-"));
   const socket = join(dir, "p.sock");
   const keys = [
     "NINE_ROUTER_BASE_URL",

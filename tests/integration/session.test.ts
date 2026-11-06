@@ -8,7 +8,7 @@ test("session join immediately observes expiry, user deletion, profile changes a
   const client = await new MongoClient(
     process.env.MONGODB_URI ?? "mongodb://localhost:27017",
   ).connect();
-  const db = client.db(`bongkar_session_test_${Date.now()}`);
+  const db = client.db(`nutrilens_session_test_${Date.now()}`);
   const now = new Date();
   const userId = new ObjectId();
   try {

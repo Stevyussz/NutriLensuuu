@@ -10,7 +10,7 @@ test("guest registration preserves profile, rotates session and supports persist
   const client = await new MongoClient(
     process.env.MONGODB_URI ?? "mongodb://localhost:27017",
   ).connect();
-  const db = client.db(process.env.MONGODB_DB ?? "bongkar_label");
+  const db = client.db(process.env.MONGODB_DB ?? "nutrilens");
   const email = `account-${randomBytes(10).toString("hex")}@test.invalid`;
   const password = randomBytes(20).toString("hex");
   let ownerId;

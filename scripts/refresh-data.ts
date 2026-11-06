@@ -8,7 +8,7 @@ import { loadDataBundle } from "../src/core/db/data-quality";
 import { seed } from "../src/core/db/seed";
 const execute = promisify(execFile);
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
-const storage = process.env.DATA_RUNTIME_DIRECTORY || "/var/lib/bongkar-data";
+const storage = process.env.DATA_RUNTIME_DIRECTORY || "/var/lib/nutrilens-data";
 const daily = 24 * 3600000;
 
 export async function refreshOnce(force = false) {
@@ -16,7 +16,7 @@ export async function refreshOnce(force = false) {
     process.env.MONGODB_URI || "mongodb://localhost:27017",
     { serverSelectionTimeoutMS: 5000 },
   ).connect();
-  const db = client.db(process.env.MONGODB_DB || "bongkar_label");
+  const db = client.db(process.env.MONGODB_DB || "nutrilens");
   const state = db.collection("dataset_state");
   let stage: string | undefined;
   const owner = crypto.randomUUID();

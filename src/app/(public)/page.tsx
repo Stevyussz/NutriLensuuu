@@ -19,7 +19,7 @@ export default async function Home() {
       <div className="landing-opening">
         <header className="landing-header landing-width">
           <Link href="/" className="wordmark">
-            BongkarLabel
+            NutriLens
           </Link>
           <nav aria-label="Navigasi beranda">
             <a href="#cara-baca">Cara membaca label</a>
@@ -188,7 +188,7 @@ export default async function Home() {
       </div>
       <footer className="landing-footer landing-width">
         <div>
-          <strong>BongkarLabel</strong>
+          <strong>NutriLens</strong>
           <p>Baca komposisi. Putuskan sendiri.</p>
         </div>
         <Dialog>

@@ -10,7 +10,7 @@ import { getDb } from "../db/client";
 import type { User, Session } from "../db/collections";
 import { HttpError } from "./http";
 import { findSessionUser } from "./session-query";
-export const cookieName = "bongkar_session";
+export const cookieName = "nutrilens_session";
 export const tokenHash = (token: string) =>
   createHash("sha256").update(token).digest("hex");
 /**

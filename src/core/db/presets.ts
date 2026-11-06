@@ -74,7 +74,7 @@ export function presetProducts(): Product[] {
     productSchema.parse({
       barcode: `case-${c.id}`,
       name: c.name,
-      brand: "Studi kasus BongkarLabel",
+      brand: "Studi kasus NutriLens",
       category: c.category,
       priceIdr: c.price,
       servingSizeGrams: c.serving,

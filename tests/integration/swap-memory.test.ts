@@ -58,7 +58,7 @@ test("Mongo inline fixtures select lowest evidenced prices without a personal bu
         : stage,
     );
     const result = await client
-      .db(process.env.MONGODB_DB ?? "bongkar_label")
+      .db(process.env.MONGODB_DB ?? "nutrilens")
       .aggregate([{ $documents: rows }, ...pipeline])
       .toArray();
     assert.deepEqual(

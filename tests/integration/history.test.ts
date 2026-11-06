@@ -10,7 +10,7 @@ test("history snapshots survive cache deletion, deduplicate per owner and retain
   const client = await new MongoClient(
     process.env.MONGODB_URI ?? "mongodb://localhost:27017",
   ).connect();
-  const db = client.db(`bongkar_history_test_${Date.now()}`);
+  const db = client.db(`nutrilens_history_test_${Date.now()}`);
   try {
     await ensureIndexes(db);
     const owner = new ObjectId(),

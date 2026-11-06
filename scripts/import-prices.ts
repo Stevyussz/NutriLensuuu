@@ -26,7 +26,7 @@ async function main() {
       : await (async () => {
           const response = await fetch(`${endpoint}&page=${page}`, {
             headers: {
-              "User-Agent": "BongkarLabel/1.0 (price provenance import)",
+              "User-Agent": "NutriLens/1.0 (price provenance import)",
             },
             signal: AbortSignal.timeout(30000),
           });

@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { requestViaSocket } from "../src/core/ai/router-transport";
 test("private socket preserves authentication and body, and bounds stalled provider requests", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "bongkar-socket-test-"));
+  const dir = await mkdtemp(join(tmpdir(), "nutrilens-socket-test-"));
   const socket = join(dir, "router.sock");
   let received = "";
   const server = http.createServer((req, res) => {

@@ -1926,7 +1926,7 @@ body:has(.dashboard-main) .shopping-lessons h3 {
 }
 
 /* Kartu "Temuan utama": sumber gula yang dipecah jadi banyak nama.
-   Dibikin paling kontras di hasil foto karena ini inti dari BongkarLabel. */
+   Dibikin paling kontras di hasil foto karena ini inti dari NutriLens. */
 body:has(.dashboard-main) .sugar-split-highlight {
   margin: 20px 0 4px;
   padding: 18px 20px;

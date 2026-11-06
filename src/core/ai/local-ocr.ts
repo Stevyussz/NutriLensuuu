@@ -30,7 +30,7 @@ export async function transcribeLocally(
   active++;
   let directory: string | undefined;
   try {
-    directory = await mkdtemp(join(tmpdir(), "bongkar-ocr-"));
+    directory = await mkdtemp(join(tmpdir(), "nutrilens-ocr-"));
     const output: string[] = [];
     const signal = AbortSignal.timeout(timeoutMs);
     for (let index = 0; index < images.length; index++) {

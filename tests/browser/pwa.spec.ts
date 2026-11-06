@@ -25,7 +25,7 @@ test("PWA is installable, opens the scanner and never caches private results", a
     expect(response.ok()).toBeTruthy();
     const manifest = await response.json();
     expect(manifest).toMatchObject({
-      name: "BongkarLabel",
+      name: "NutriLens",
       start_url: "/scanner",
       display: "standalone",
       scope: "/",

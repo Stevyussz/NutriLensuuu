@@ -40,7 +40,7 @@ test("mobile account upgrade preserves profile, login returns to the intended pa
     page.getByRole("status").filter({ hasText: "Profil tersimpan" }),
   ).toBeVisible();
   const oldToken = (await context.cookies()).find(
-    (cookie) => cookie.name === "bongkar_session",
+    (cookie) => cookie.name === "nutrilens_session",
   )?.value;
   await page.getByRole("link", { name: "Simpan profil ke akun" }).click();
   await expect(page).toHaveURL(/\/register\?next=/);
@@ -101,7 +101,7 @@ test("mobile account upgrade preserves profile, login returns to the intended pa
   ).toHaveCount(0);
   expect(
     (await context.cookies()).find(
-      (cookie) => cookie.name === "bongkar_session",
+      (cookie) => cookie.name === "nutrilens_session",
     )?.value,
   ).not.toBe(oldToken);
   expect((await (await page.request.get("/api/profile")).json()).role).toBe(

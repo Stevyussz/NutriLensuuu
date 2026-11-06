@@ -54,7 +54,7 @@ test("photo API checks auth, origin, actual image decoding and low-resolution in
     .png()
     .toBuffer();
   async function uploadMany(images: Buffer[]) {
-    const boundary = "bongkar-six-photos-boundary";
+    const boundary = "nutrilens-six-photos-boundary";
     const body = Buffer.concat([
       ...images.flatMap((image, index) => [
         Buffer.from(

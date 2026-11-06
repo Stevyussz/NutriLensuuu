@@ -26,7 +26,7 @@ export async function POST(request: Request) {
     await db.collection<User>("users").insertOne({
       _id,
       email: `guest-${randomBytes(12).toString("hex")}@session.invalid`,
-      name: "Pengguna BongkarLabel",
+      name: "Pengguna NutriLens",
       passwordHash: "",
       role: "GUEST",
       healthProfile: { ...defaultHealth },

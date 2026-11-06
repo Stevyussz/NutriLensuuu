@@ -1,6 +1,6 @@
-# BongkarLabel
+# NutriLens
 
-Aplikasi web untuk **membongkar label kemasan makanan** langsung dari foto. Arahkan kamera ke komposisi dan tabel gizi, lalu BongkarLabel menunjukkan berapa gula & natrium yang sebenarnya kamu konsumsi, apakah gulanya **dipecah ke beberapa nama** supaya tidak tampil di urutan pertama, dan produk pengganti yang lebih baik.
+Aplikasi web untuk **membongkar label kemasan makanan** langsung dari foto. Arahkan kamera ke komposisi dan tabel gizi, lalu NutriLens menunjukkan berapa gula & natrium yang sebenarnya kamu konsumsi, apakah gulanya **dipecah ke beberapa nama** supaya tidak tampil di urutan pertama, dan produk pengganti yang lebih baik.
 
 Tema: **Kesehatan** · Kategori: Web/Mobile Apps (PWA, bisa dipasang di HP).
 
@@ -135,4 +135,4 @@ npx playwright install chromium && npm run test:browser
 
 ## Batasan
 
-BongkarLabel membantu membaca label, **bukan alat diagnosis medis**. Vision AI bisa salah baca, jadi selalu cocokkan angka dengan kemasan. Data yang tidak tercantum dibiarkan kosong, tidak dianggap nol. Lima contoh analisis bersifat ilustratif, bukan klaim tentang merek nyata.
+NutriLens membantu membaca label, **bukan alat diagnosis medis**. Vision AI bisa salah baca, jadi selalu cocokkan angka dengan kemasan. Data yang tidak tercantum dibiarkan kosong, tidak dianggap nol. Lima contoh analisis bersifat ilustratif, bukan klaim tentang merek nyata.

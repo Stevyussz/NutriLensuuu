@@ -12,7 +12,7 @@ COPY . .
 RUN --mount=type=tmpfs,target=/app/.next/cache npm run build
 
 FROM deps AS seeder
-RUN mkdir -p /var/lib/bongkar-data && chown node:node /var/lib/bongkar-data
+RUN mkdir -p /var/lib/nutrilens-data && chown node:node /var/lib/nutrilens-data
 ENV NODE_ENV=production
 COPY tsconfig.json ./
 COPY src ./src

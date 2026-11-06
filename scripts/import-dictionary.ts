@@ -54,13 +54,13 @@ async function main() {
   const raw = await Promise.all(
     (Object.keys(urls) as (keyof typeof urls)[]).map(async (key) => {
       const bytes = process.argv[2]
-        ? await readFile(`${process.argv[2]}/bongkar-${key}.json`, "utf8")
+        ? await readFile(`${process.argv[2]}/nutrilens-${key}.json`, "utf8")
         : await (async () => {
             const response = await fetch(urls[key], {
               signal: AbortSignal.timeout(90000),
               headers: {
                 "User-Agent":
-                  "BongkarLabel/1.0 (https://github.com/Stevyussz/NutriLens)",
+                  "NutriLens/1.0 (https://github.com/Stevyussz/NutriLens)",
               },
             });
             if (!response.ok) throw Error(`Provider HTTP ${response.status}`);

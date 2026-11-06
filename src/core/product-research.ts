@@ -31,8 +31,7 @@ async function sourceFetch(url: string, html = false) {
     const response = await fetch(url, {
       redirect: "error",
       headers: {
-        "User-Agent":
-          "BongkarLabel/1.0 (https://github.com/Stevyussz/NutriLens)",
+        "User-Agent": "NutriLens/1.0 (https://github.com/Stevyussz/NutriLens)",
         Accept: html ? "text/html" : "application/json",
       },
       signal: AbortSignal.timeout(9000),

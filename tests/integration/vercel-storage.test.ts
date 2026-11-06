@@ -18,7 +18,7 @@ test(
   "Vercel private storage: six photos including a 5 MiB image, ownership, one-time reads, cleanup and distributed limits",
   { skip: !process.env.BLOB_READ_WRITE_TOKEN },
   async () => {
-    process.env.MONGODB_DB = `bongkar_vercel_qa_${new ObjectId().toHexString()}`;
+    process.env.MONGODB_DB = `nutrilens_vercel_qa_${new ObjectId().toHexString()}`;
     const db = await getDb();
     const owner = new ObjectId().toHexString();
     const paths: string[] = [];

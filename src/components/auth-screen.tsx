@@ -27,7 +27,7 @@ export async function AuthScreen({
       <div className="shell auth-shell">
         <header className="public-header">
           <Link href="/" className="wordmark">
-            Bongkar<span>Label</span>
+            Nutri<span>Lens</span>
             <span className="wordmark-dot" />
           </Link>
           <Link className="button button-ghost" href={user ? destination : "/"}>
@@ -107,7 +107,7 @@ export async function AuthScreen({
                 ? user
                   ? "Profil sesi Anda saat ini akan ikut disimpan ke akun ini."
                   : "Daftarkan email dan buat kata sandi untuk akun baru."
-                : "Gunakan email dan kata sandi akun BongkarLabel Anda."}
+                : "Gunakan email dan kata sandi akun NutriLens Anda."}
             </p>
             <LoginForm mode={mode} destination={destination} />
             <div className="auth-guest">

@@ -27,7 +27,7 @@ async function main() {
   const product = await extractWithGemini({
     text: `Label uji integrasi, bukan produk yang dijual.
 Nama: Biskuit Uji Integrasi
-Merek: BongkarLabel Test
+Merek: NutriLens Test
 Kategori: CAMILAN_BISKUIT
 Harga estimasi per sajian: Rp6000
 Sajian: 30 g

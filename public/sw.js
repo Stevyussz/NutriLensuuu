@@ -1,5 +1,5 @@
 /* Only public offline assets are cached. Private pages and API responses stay network-only. */
-const CACHE = "bongkarlabel-offline-v1";
+const CACHE = "nutrilens-offline-v1";
 const ASSETS = [
   "/offline.html",
   "/fonts/work-sans-variable.ttf",
@@ -16,7 +16,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
       for (const name of await caches.keys()) {
-        if (name.startsWith("bongkarlabel-offline-") && name !== CACHE)
+        if (name.startsWith("nutrilens-offline-") && name !== CACHE)
           await caches.delete(name);
       }
       await self.clients.claim();

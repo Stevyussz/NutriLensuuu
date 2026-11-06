@@ -31,7 +31,7 @@ async function main() {
             `https://world.openfoodfacts.net/api/v2/search?countries_tags=en:indonesia&page_size=100&page=${page}&fields=code,product_name,brands,categories_tags,ingredients_text,nutriments,serving_quantity`,
             {
               headers: {
-                "User-Agent": "BongkarLabel/1.0 (educational label analysis)",
+                "User-Agent": "NutriLens/1.0 (educational label analysis)",
               },
               signal: AbortSignal.timeout(30000),
             },

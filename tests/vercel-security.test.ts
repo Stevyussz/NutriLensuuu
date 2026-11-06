@@ -36,31 +36,31 @@ test("Vercel origins come only from configured exact platform hosts, never reque
   const saved = names.map((name) => process.env[name]);
   try {
     process.env.VERCEL = "1";
-    process.env.VERCEL_URL = "bongkar-check.vercel.app";
-    process.env.VERCEL_PROJECT_PRODUCTION_URL = "bongkarlabel.vercel.app";
+    process.env.VERCEL_URL = "nutrilens-check.vercel.app";
+    process.env.VERCEL_PROJECT_PRODUCTION_URL = "nutrilens.vercel.app";
     process.env.VERCEL_BRANCH_URL = "bad.invalid/path";
     delete process.env.APP_ORIGIN;
     const request = (origin: string) =>
-      new Request("https://bongkar-check.vercel.app/api/scan", {
+      new Request("https://nutrilens-check.vercel.app/api/scan", {
         headers: { origin, "x-forwarded-host": "attacker.invalid" },
       });
     assert.doesNotThrow(() =>
-      assertOrigin(request("https://bongkar-check.vercel.app")),
+      assertOrigin(request("https://nutrilens-check.vercel.app")),
     );
     assert.doesNotThrow(() =>
-      assertOrigin(request("https://bongkarlabel.vercel.app")),
+      assertOrigin(request("https://nutrilens.vercel.app")),
     );
     for (const origin of [
-      "http://bongkar-check.vercel.app",
+      "http://nutrilens-check.vercel.app",
       "https://attacker.invalid",
-      "https://bongkarlabel.vercel.app.evil.invalid",
+      "https://nutrilens.vercel.app.evil.invalid",
       "https://bad.invalid",
       "http://localhost:3000",
     ])
       assert.throws(() => assertOrigin(request(origin)));
     delete process.env.VERCEL;
     assert.throws(() =>
-      assertOrigin(request("https://bongkar-check.vercel.app")),
+      assertOrigin(request("https://nutrilens-check.vercel.app")),
     );
   } finally {
     names.forEach((name, i) => {

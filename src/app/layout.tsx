@@ -11,10 +11,10 @@ export const viewport: Viewport = {
   themeColor: "#491d36",
 };
 export const metadata: Metadata = {
-  title: "BongkarLabel | Baca di balik kemasan",
+  title: "NutriLens | Baca di balik kemasan",
   description:
     "Bedah komposisi pangan, periksa sumber gula dan bandingkan pilihan sesuai kebutuhan Anda.",
-  applicationName: "BongkarLabel",
+  applicationName: "NutriLens",
 };
 export default function RootLayout({
   children,
@@ -36,7 +36,7 @@ export default function RootLayout({
           sizes="180x180"
         />
         <meta name="apple-mobile-web-app-capable" content="yes" />
-        <meta name="apple-mobile-web-app-title" content="BongkarLabel" />
+        <meta name="apple-mobile-web-app-title" content="NutriLens" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
       </head>
       <body>

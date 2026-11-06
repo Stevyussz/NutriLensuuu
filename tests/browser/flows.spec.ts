@@ -43,7 +43,7 @@ test("Indeks Belanja identity, public flow, all examples, ingredient dialog, dic
     page.getByRole("button", { name: "Foto kemasan", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
   const cookie = (await context.cookies()).find(
-    (c) => c.name === "bongkar_session",
+    (c) => c.name === "nutrilens_session",
   );
   expect(cookie?.httpOnly).toBe(true);
   expect(cookie?.sameSite).toBe("Lax");

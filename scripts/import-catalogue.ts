@@ -189,7 +189,7 @@ async function main() {
   if (process.argv[2]) text = await readFile(process.argv[2], "utf8");
   else {
     const r = await fetch(url, {
-      headers: { "User-Agent": "BongkarLabel/1.0 bulk country export" },
+      headers: { "User-Agent": "NutriLens/1.0 bulk country export" },
       signal: AbortSignal.timeout(90000),
     });
     if (!r.ok) throw Error(`Provider HTTP ${r.status}`);

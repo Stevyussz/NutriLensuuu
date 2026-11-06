@@ -16,7 +16,7 @@ type Splitting = Pick<
 >;
 
 /**
- * Temuan utama BongkarLabel, ditaruh paling atas di hasil.
+ * Temuan utama NutriLens, ditaruh paling atas di hasil.
  * Produsen kadang mecah gula jadi beberapa nama (gula, sirup glukosa, maltodekstrin, dll)
  * biar masing-masing keliatan kecil dan ga nongol di urutan pertama komposisi.
  * Di sini semua sumber gula digabung, terus kita liat gabungannya naik ke urutan berapa.

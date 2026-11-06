@@ -15,8 +15,8 @@ test("MongoDB 8 pipeline enforces constraints, handles ties, marks domination an
   const client = await new MongoClient(
     process.env.MONGODB_URI ?? "mongodb://localhost:27017",
   ).connect();
-  const testDatabaseName = `bongkar_test_${Date.now()}`;
-  assert.match(testDatabaseName, /^bongkar_test_\d+$/);
+  const testDatabaseName = `nutrilens_test_${Date.now()}`;
+  assert.match(testDatabaseName, /^nutrilens_test_\d+$/);
   const db = client.db(testDatabaseName);
   try {
     await ensureIndexes(db);
@@ -121,8 +121,8 @@ test("MongoDB 8 pipeline enforces constraints, handles ties, marks domination an
     );
   } finally {
     assert.equal(db.databaseName, testDatabaseName);
-    assert.match(db.databaseName, /^bongkar_test_\d+$/);
-    assert.notEqual(db.databaseName, process.env.MONGODB_DB ?? "bongkar_label");
+    assert.match(db.databaseName, /^nutrilens_test_\d+$/);
+    assert.notEqual(db.databaseName, process.env.MONGODB_DB ?? "nutrilens");
     await db.dropDatabase();
     await client.close();
   }
