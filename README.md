@@ -4,6 +4,112 @@ Aplikasi web untuk **membongkar label kemasan makanan** langsung dari foto. Arah
 
 Tema: **Kesehatan** · Kategori: Web/Mobile Apps (PWA, bisa dipasang di HP).
 
+## Panduan cepat untuk juri
+
+Bagian ini cukup untuk menjalankan dan mencoba NutriLens dalam ±20 menit (sebagian besar waktunya untuk build pertama).
+
+### 1. Siapkan
+
+- **Docker Desktop** (Windows/macOS) atau Docker Engine + Compose (Linux), dalam keadaan menyala.
+- Ruang disk kosong **±5 GB** dan koneksi internet (untuk mengunduh image Node & MongoDB).
+- Tidak perlu memasang Node.js atau MongoDB sendiri, dan **tidak perlu kunci AI** untuk mencoba fitur utama.
+
+### 2. Jalankan
+
+```sh
+git clone https://github.com/Stevyussz/NutriLens.git
+cd NutriLens
+cp .env.example .env          # Windows (Command Prompt): copy .env.example .env
+docker compose up --build
+```
+
+Build pertama memakan waktu **±10–15 menit**. Aplikasi siap saat log menampilkan `Ready` dari service `app`. Buka **<http://localhost:3000>**.
+
+Database terisi otomatis oleh service `seeder` (katalog 7.899 produk dan kamus 7.277 bahan), jadi tidak ada langkah impor manual.
+
+### 3. Coba (±5 menit, tanpa kunci AI)
+
+1. Di beranda, klik **Mulai scan label**. Anda masuk sebagai **tamu** tanpa perlu daftar.
+2. Di halaman **Scan label**, buka tab **Contoh analisis** dan pilih salah satu produk. Lihat:
+   - **ringkasan**: total gula/natrium satu kemasan, setara sendok teh, dan persentase batas harian;
+   - **gula yang dipecah**: nama-nama gula di komposisi yang digabung menjadi satu, beserta urutannya;
+   - **pilihan pengganti**: produk sejenis yang lebih rendah gula, dibandingkan per 100 g.
+3. Buka tab **Teks label** dan tempel contoh ini, lalu analisis. Tanpa kunci AI, teks dibaca parser lokal yang butuh satu field per baris:
+
+   ```text
+   Nama: Sereal Contoh
+   Kategori: SEREAL_SARAPAN
+   Sajian: 30 g
+   Energi: 120 kkal
+   Gula: 9 g
+   Protein: 2 g
+   Natrium: 95 mg
+   Lemak jenuh: 0,5 g
+   Serat: 1,5 g
+   Komposisi: tepung gandum utuh, gula, sirup glukosa, fruktosa, dekstrosa, minyak nabati, garam
+   ```
+
+   "Tepung gandum utuh" ada di urutan pertama, tetapi empat sumber gula (gula, sirup glukosa, fruktosa, dekstrosa) kalau digabung diperkirakan ±63% berat, dua kali lipat bahan pertama (±31%). NutriLens menandainya sebagai **gula yang dipecah**.
+
+4. Menu **Kamus bahan**: cari misalnya `sirup glukosa` atau `maltodekstrin`.
+5. Menu **Profil saya**: ubah batas gula harian, lalu ulangi analisis; persentase di ringkasan ikut berubah.
+6. Menu **Riwayat**: hasil analisis sebelumnya tersimpan per pengguna.
+
+### 3b. Coba fitur AI (scan foto & Tanya Nara)
+
+**Scan foto label** dan jawaban lengkap **Tanya Nara** butuh kunci AI. Tanpa kunci, aplikasi tetap berjalan dan menampilkan pesan yang jelas, bukan error. Kunci Gemini bisa dibuat **gratis** dalam ±1 menit, tanpa kartu kredit:
+
+1. Buka [Google AI Studio → API keys](https://aistudio.google.com/apikey), masuk dengan akun Google, lalu klik **Create API key**.
+2. Tempel kuncinya di `.env`: `GEMINI_API_KEY=kunci-anda` (biarkan `GEMINI_MODEL=gemini-2.5-flash`).
+3. Terapkan dengan `docker compose up -d`. Compose membuat ulang service `app` dengan kunci baru; data tidak hilang.
+
+Lalu di **Scan label → Foto label**, unggah foto kemasan sungguhan (tabel gizi + komposisi), atau pakai foto label sintetis yang angka aslinya sudah diketahui, supaya hasil bacaan AI bisa dicocokkan:
+
+| File                               | Angka di label                                                                                                |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `tests/fixtures/per-serving.png`   | per sajian 30 g: energi 140 kkal, gula 12 g, protein 3 g, natrium 90 mg                                       |
+| `tests/fixtures/per-100-comma.png` | tabel **per 100 g** (sajian 25 g), gula 25 g → NutriLens harus mengonversinya jadi **6,25 g gula per sajian** |
+
+Setelah hasil keluar, buka **Tanya Nara** dan tanyakan misalnya _"Aman nggak buat penderita diabetes?"_ atau _"Kenapa gulanya dianggap dipecah?"_. Angka di jawaban selalu diambil dari perhitungan server, AI hanya menyusun kalimatnya.
+
+### 4. Jalankan tes
+
+Tes unit tidak butuh database maupun Docker, cukup **Node.js 22**:
+
+```sh
+npm ci
+npm run typecheck   # TypeScript strict, hasil yang diharapkan: tanpa error
+npm test            # 86 unit test, hasil yang diharapkan: pass 86, fail 0
+```
+
+Tes API dan tes browser butuh aplikasi yang sedang berjalan (langkah 2):
+
+```sh
+npm run test:api
+npx playwright install chromium && npm run test:browser
+```
+
+### 5. Kalau ada kendala
+
+| Gejala                                   | Solusi                                                                                        |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Port 3000 sudah dipakai                  | Di `.env` ubah `APP_PORT=3100` **dan** `APP_ORIGIN=http://localhost:3100`, lalu buka port itu |
+| Tombol tidak bereaksi / ditolak "Origin" | Buka alamat yang **persis sama** dengan `APP_ORIGIN` (`localhost`, bukan `127.0.0.1`)         |
+| Halaman belum bisa dibuka setelah `up`   | Tunggu `seeder` selesai mengisi data (`docker compose logs -f seeder`)                        |
+| Ingin mengulang dari awal                | `docker compose down -v` lalu `docker compose up --build`                                     |
+| Build gagal karena disk penuh            | Kosongkan ruang disk, lalu `docker builder prune` dan ulangi                                  |
+
+### Peta kode untuk aspek penilaian
+
+| Aspek               | Lihat di                                                                                                                     |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Logika code         | `src/core/algorithms/sugar-splitting.ts` (deteksi gula dipecah), `nutrition-scorer.ts`, `nova-classifier.ts`                 |
+| Penggunaan database | `src/core/db/pareto-aggregation.ts` (`$setIntersection`, `$lookup`, `$facet`), `src/core/db/collections.ts` (index & TTL)    |
+| Keamanan aplikasi   | `src/core/security/` (sesi, password scrypt, rate limit, validasi file, cek Origin), lihat juga bagian [Keamanan](#keamanan) |
+| Easy development    | `docker compose up --build` satu perintah, seed otomatis, `Makefile`                                                         |
+| User interface      | `src/components/scanner/` (halaman scan & hasil), `src/app/(dashboard)/`                                                     |
+| Pengujian           | `tests/` (unit), `tests/api/`, `tests/browser/` (Playwright)                                                                 |
+
 ## Fitur utama
 
 - **Scan foto label** (1–6 foto dari produk yang sama). Angka dibaca vision AI, lalu dicek satuannya, porsinya, dan konflik antar kolom secara deterministik.
