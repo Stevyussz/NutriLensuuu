@@ -1,0 +1,149 @@
+/* =====================================================================
+   Brand: logo lensa & maskot Nara (src/components/brand/nara-mascot.tsx).
+   Animasi memakai properti `scale`/`rotate`/`translate` terpisah supaya tidak
+   menimpa atribut transform SVG. Semua gerak mati saat prefers-reduced-motion.
+   ===================================================================== */
+.nara-mascot {
+  display: block;
+  flex: none;
+  overflow: visible;
+}
+.nara-mascot
+  :is(
+    .nara-eyes,
+    .nara-wave-hand,
+    .nara-body,
+    .nara-sparkles path,
+    .nara-thought,
+    .nara-shadow
+  ) {
+  transform-box: view-box;
+}
+.nara-mascot .nara-eyes {
+  transform-origin: 100px 98px;
+}
+.nara-mascot .nara-wave-hand {
+  transform-origin: 164px 100px;
+}
+.nara-mascot .nara-shadow {
+  transform-origin: 104px 218px;
+}
+
+/* tempat Nara di dalam app */
+.history-empty .nara-mascot,
+.empty-state .nara-mascot {
+  margin: 0 auto 14px;
+}
+.nara-intro .nara-intro-avatar {
+  order: -1;
+}
+.nara-thinking .nara-mascot {
+  margin-right: -6px;
+}
+.auth-intro .auth-mascot {
+  margin-bottom: 18px;
+  padding: 10px 6px 0 10px;
+  border-radius: 50%;
+  background:
+    radial-gradient(#57183814 1.2px, transparent 1.4px) 0 0 / 12px 12px,
+    radial-gradient(circle at 48% 46%, #fbfbd6 0%, #f3e3eb 66%);
+  box-shadow: 0 20px 40px -24px #0d0207;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nara-mascot .nara-eyes {
+    animation: nara-blink 5.2s infinite;
+  }
+  .nara-mascot .nara-body {
+    animation: nara-bob 4.2s ease-in-out infinite;
+  }
+  .nara-mascot .nara-shadow {
+    animation: nara-shadow 4.2s ease-in-out infinite;
+  }
+  .nara-wave .nara-wave-hand {
+    animation: nara-wave 2.4s ease-in-out infinite;
+  }
+  .nara-mascot .nara-sparkles path {
+    transform-origin: center;
+    transform-box: fill-box;
+    animation: nara-twinkle 2.8s ease-in-out infinite;
+  }
+  .nara-mascot .nara-sparkles path + path {
+    animation-delay: 1.1s;
+  }
+  .nara-think .nara-thought {
+    animation: nara-thought 2.2s ease-in-out infinite;
+  }
+  /* indikator "Nara sedang membaca" ikut berhenti saat tidak terlihat */
+  .nara-thinking[data-paused] .nara-mascot * {
+    animation-play-state: paused;
+  }
+}
+@keyframes nara-blink {
+  0%,
+  92%,
+  100% {
+    scale: 1 1;
+  }
+  95% {
+    scale: 1 0.1;
+  }
+}
+@keyframes nara-bob {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -5px;
+  }
+}
+@keyframes nara-shadow {
+  0%,
+  100% {
+    scale: 1;
+    opacity: 0.16;
+  }
+  50% {
+    scale: 0.9;
+    opacity: 0.1;
+  }
+}
+@keyframes nara-wave {
+  0%,
+  60%,
+  100% {
+    rotate: 0deg;
+  }
+  15% {
+    rotate: -16deg;
+  }
+  30% {
+    rotate: 10deg;
+  }
+  45% {
+    rotate: -10deg;
+  }
+}
+@keyframes nara-twinkle {
+  0%,
+  100% {
+    scale: 1;
+    opacity: 1;
+  }
+  50% {
+    scale: 0.6;
+    opacity: 0.55;
+  }
+}
+@keyframes nara-thought {
+  0%,
+  100% {
+    translate: 0 0;
+    opacity: 1;
+  }
+  50% {
+    translate: 0 -4px;
+    opacity: 0.7;
+  }
+}

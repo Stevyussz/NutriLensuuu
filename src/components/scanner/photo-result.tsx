@@ -19,6 +19,7 @@ import {
 } from "./photo-alternatives";
 import { Button } from "../ui/button";
 import { SugarSplitHighlight } from "./sugar-split-highlight";
+import { LimitMeter } from "./limit-meter";
 const fields = [
   ["sugarGrams", "Gula", "g"],
   ["sodiumMg", "Natrium", "mg"],
@@ -105,6 +106,7 @@ export function PhotoResult({
                     ? "Belum pasti"
                     : `${decimal(decision.displaySugar)} g`}
                 </dd>
+                <LimitMeter percent={decision.sugarPercent} />
               </div>
               <div>
                 <dt>Natrium / {decision.amountBasis}</dt>
@@ -113,6 +115,7 @@ export function PhotoResult({
                     ? "Belum pasti"
                     : `${decimal(decision.displaySodium)} mg`}
                 </dd>
+                <LimitMeter percent={decision.sodiumPercent} />
               </div>
             </dl>
             <p className="photo-pack">{decision.portionNote}</p>

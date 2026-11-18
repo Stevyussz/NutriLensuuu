@@ -6,6 +6,7 @@ import { requestApi } from "@/core/browser-api";
 import { naraAnswerSchema, type NaraAnswer } from "@/core/nara-schema";
 import { Button } from "../ui/button";
 import { NaraThinking } from "./nara-thinking";
+import { NaraMascot } from "@/components/brand/nara-mascot";
 const suggestions = [
   "Kalau habis satu kemasan?",
   "Jadi, mending beli atau ganti?",
@@ -76,6 +77,7 @@ export function AskNara({ historyId }: { historyId?: string }) {
   return (
     <section className="ask-nara" aria-labelledby="nara-title">
       <div className="nara-intro">
+        <NaraMascot mood="wave" size={72} className="nara-intro-avatar" />
         <div>
           <h2 id="nara-title">Lebih paham dengan Nara.</h2>
           <p>

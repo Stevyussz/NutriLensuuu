@@ -5,6 +5,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ScanLine, BookOpen, UserRound, LogOut, History } from "lucide-react";
 import { Button } from "./ui/button";
 import { requestApi, successSchema } from "@/core/browser-api";
+import { LensMark } from "./lens-mark";
 /** Navigasi utama. Di HP pindah ke bawah layar biar gampang dijangkau jempol. */
 export function Navigation({ isGuest = true }: { isGuest?: boolean }) {
   const path = usePathname();
@@ -23,6 +24,7 @@ export function Navigation({ isGuest = true }: { isGuest?: boolean }) {
     <aside className="app-navigation">
       <header className="app-header">
         <Link href="/" className="wordmark">
+          <LensMark />
           Nutri<span>Lens</span>
           <span className="wordmark-dot" />
         </Link>

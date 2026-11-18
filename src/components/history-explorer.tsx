@@ -7,6 +7,7 @@ import { requestApi, successSchema } from "@/core/browser-api";
 import { profileStatusLabels } from "@/core/presentation";
 import { decimal } from "@/core/utils";
 import { Button } from "./ui/button";
+import { NaraMascot } from "@/components/brand/nara-mascot";
 export function HistoryExplorer() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
@@ -78,6 +79,7 @@ export function HistoryExplorer() {
         </div>
       ) : !history.data?.items.length ? (
         <div className="history-empty">
+          <NaraMascot mood="search" size={120} />
           <h2>
             {search ? "Label tidak ditemukan" : "Belum ada hasil tersimpan"}
           </h2>

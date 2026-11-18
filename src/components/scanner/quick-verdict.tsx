@@ -4,6 +4,7 @@ import type { HealthProfile } from "@/core/db/collections";
 import { quickSummary } from "@/core/quick-summary";
 import { decimal } from "@/core/utils";
 import { SugarSplitHighlight } from "./sugar-split-highlight";
+import { LimitMeter } from "./limit-meter";
 /** Ringkasan cepat buat hasil analisis lengkap: status, angka utama, dan tombol ke pilihan pengganti. */
 export function QuickVerdict({
   result,
@@ -46,6 +47,7 @@ export function QuickVerdict({
           <dd>
             {decimal(p.nutrition.sugarGrams)} <small>g</small>
           </dd>
+          <LimitMeter percent={summary.sugarPercent} />
           <p>{summary.sugarPercent}% batas harian profil</p>
         </div>
         <div>
@@ -53,6 +55,7 @@ export function QuickVerdict({
           <dd>
             {decimal(p.nutrition.sodiumMg)} <small>mg</small>
           </dd>
+          <LimitMeter percent={summary.sodiumPercent} />
           <p>{summary.sodiumPercent}% batas harian profil</p>
         </div>
       </dl>

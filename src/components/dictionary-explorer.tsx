@@ -7,6 +7,7 @@ import { Button } from "./ui/button";
 import { IngredientAliases } from "./ingredient-aliases";
 import { ingredientFunctionLabels } from "@/core/presentation";
 import { ChemicalEvidence } from "./chemical-evidence";
+import { NaraMascot } from "@/components/brand/nara-mascot";
 /** Halaman Kamus bahan: cari nama bahan/kode E, 6 hasil per halaman. Klik buat liat fungsi & sumbernya. */
 export function DictionaryExplorer() {
   const [query, setQuery] = useState("");
@@ -88,6 +89,7 @@ export function DictionaryExplorer() {
         </div>
       ) : !dictionary.data?.entries.length ? (
         <div className="empty-state mt-6">
+          <NaraMascot mood="search" size={110} />
           <h2>Tidak ada bahan yang cocok</h2>
           <p className="muted">Periksa ejaan atau coba kode INS/E-number.</p>
           <Button

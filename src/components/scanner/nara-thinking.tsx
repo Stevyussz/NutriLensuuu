@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { NaraMascot } from "@/components/brand/nara-mascot";
 /** Animasi "lagi baca" pas nunggu AI. Sengaja ga pake persen/progress palsu, soalnya kita emang ga tau kapan selesainya. */
 export function NaraThinking({
   task = "photo",
@@ -46,6 +47,7 @@ export function NaraThinking({
       role="status"
       aria-live="polite"
     >
+      <NaraMascot mood="think" size={compact ? 44 : 64} />
       <span className="nara-reading-mark" aria-hidden="true">
         <i />
         <i />

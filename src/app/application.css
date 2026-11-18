@@ -132,8 +132,17 @@ body:has(:is(.dashboard-main, .auth-page, .system-state)) {
     font-weight: 750;
     letter-spacing: -0.04em;
   }
-  & .wordmark span:first-child {
+  & .wordmark span:first-of-type {
     color: inherit;
+  }
+  & .wordmark {
+    display: inline-flex;
+    align-items: center;
+  }
+  & .wordmark .lens-mark {
+    width: 26px;
+    height: 26px;
+    margin-right: 8px;
   }
   & .wordmark-dot {
     display: none;
@@ -2008,4 +2017,270 @@ body:has(.dashboard-main) .sugar-split-inline button.text-link {
   text-decoration: underline;
   text-underline-offset: 4px;
   cursor: pointer;
+}
+
+/* =====================================================================
+   Lapisan poles v2 (November 2026).
+   Hanya warna, bentuk, bayangan dan gerak: tata letak, teks dan alur tetap.
+   Identitas sama: mulberry, rose, citron, tanpa biru/navy.
+   ===================================================================== */
+body:has(:is(.dashboard-main, .auth-page, .system-state)) {
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --card-shadow: 0 1px 0 #ffffff inset, 0 22px 44px -36px #491d3673;
+  background:
+    radial-gradient(70% 40% at 100% 0%, #f0dbe7 0%, transparent 70%),
+    radial-gradient(50% 30% at 0% 20%, #f7eaf1 0%, transparent 70%), #f5edf2;
+  background-attachment: fixed;
+
+  /* navigasi atas (desktop): mulberry bergradasi, tab aktif berbentuk pil */
+  @media (min-width: 801px) {
+    & .app-navigation {
+      background:
+        radial-gradient(60% 160% at 85% 0%, #6a2848 0%, transparent 70%),
+        #491d36;
+      box-shadow:
+        0 1px 0 #eff28f40,
+        0 10px 30px -20px #1d0610;
+    }
+    & .app-tabs a {
+      border-radius: 999px;
+      padding-inline: 16px;
+      transition:
+        background 160ms,
+        color 160ms;
+    }
+    & .app-tabs a.active,
+    & .app-tabs a.active:hover {
+      box-shadow: 0 6px 18px -8px #eff28fa0;
+    }
+  }
+
+  /* panel & kartu: sudut lebih lembut, kedalaman tipis */
+  & .panel,
+  & .quick-verdict {
+    border-radius: 20px;
+    border-color: #e6d5df;
+    box-shadow: var(--card-shadow);
+  }
+
+  /* pengalih ruang kerja (Scan label / Contoh analisis / Hasil): segmented control */
+  & .workspace-switch {
+    display: inline-flex;
+    gap: 4px;
+    padding: 4px;
+    border: 1px solid #e3d0dc;
+    border-radius: 14px;
+    background: #ecdde7;
+    max-width: 100%;
+  }
+  & .workspace-switch > button {
+    border: 0;
+    border-radius: 10px;
+    padding: 8px 16px;
+    min-height: 40px;
+    transition:
+      background 160ms,
+      color 160ms,
+      box-shadow 160ms;
+  }
+  & .workspace-switch > button:hover:not(:disabled) {
+    color: #571838;
+    background: #f6edf2;
+  }
+  @media (max-width: 520px) {
+    & .workspace-switch {
+      display: flex;
+      width: 100%;
+    }
+    & .workspace-switch > button {
+      flex: 1 1 0;
+      justify-content: center;
+      padding: 8px 6px;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+  }
+  & .workspace-switch > button[aria-pressed="true"] {
+    background: #fffefd;
+    color: #571838;
+    box-shadow:
+      0 1px 2px #491d361f,
+      0 6px 16px -10px #491d3666;
+  }
+
+  /* kamera belum aktif: tekstur halftone seperti ilustrasi riso */
+  & .camera-idle {
+    background:
+      radial-gradient(#ffffff14 1.2px, transparent 1.4px) 0 0 / 14px 14px,
+      radial-gradient(80% 80% at 50% 0%, #5a2240 0%, transparent 70%);
+  }
+
+  /* tombol: sedikit terangkat saat disorot */
+  & .button {
+    transition:
+      transform 160ms var(--ease-out),
+      background 160ms,
+      box-shadow 160ms;
+  }
+  & .button:not(:disabled):active {
+    transform: translateY(1px) scale(0.99);
+  }
+
+  /* ringkasan hasil */
+  & .quick-verdict {
+    position: relative;
+    overflow: hidden;
+    padding: 28px;
+  }
+  & .quick-verdict::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 5px;
+    background: linear-gradient(90deg, #571838, #8e426a 55%, #eff28f);
+  }
+  & .quick-verdict :is(h2, h3) {
+    font-size: clamp(24px, 2.4vw, 32px);
+    letter-spacing: -0.035em;
+  }
+  & .quick-numbers > div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  & .quick-numbers dd {
+    font-size: clamp(32px, 3.4vw, 44px);
+    font-weight: 700;
+    color: #491d36;
+    line-height: 1.05;
+  }
+  & .limit-meter {
+    position: relative;
+    display: block;
+    width: min(260px, 100%);
+    height: 8px;
+    margin: 10px 0 2px;
+    border-radius: 99px;
+    background: #f2e5ee;
+    overflow: hidden;
+  }
+  & .limit-meter > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #8e426a, #571838);
+    transform-origin: left;
+  }
+  & .limit-meter[data-over] > span {
+    background: repeating-linear-gradient(
+      -45deg,
+      #571838 0 6px,
+      #75334f 6px 12px
+    );
+  }
+  & .limit-meter[data-over]::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    background: #eff28f;
+  }
+
+  /* temuan gula dipecah: kartu citron yang tegas */
+  & .sugar-split-inline {
+    margin-top: 12px;
+    padding: 12px 16px;
+    border: 2px solid #491d36;
+    border-left-width: 6px;
+    border-radius: 12px;
+    box-shadow: 4px 4px 0 #491d36;
+  }
+
+  /* tab detail hasil (Ringkasan / Komposisi / Sumber gula / Pilihan pengganti) */
+  & .result-navigation {
+    border-radius: 14px;
+    border: 1px solid #e3d0dc;
+  }
+  & .result-navigation a {
+    border-radius: 10px;
+    transition:
+      background 160ms,
+      color 160ms;
+  }
+  & .result-navigation a:hover:not([aria-current="page"]) {
+    background: #f8eff4;
+    color: #571838;
+  }
+  & .result-navigation a[aria-current="page"] {
+    box-shadow: 0 8px 18px -10px #571838;
+  }
+
+  /* daftar contoh analisis */
+  & .preset-button {
+    border-radius: 14px;
+    transition:
+      transform 180ms var(--ease-out),
+      background 180ms,
+      box-shadow 180ms;
+  }
+  & .preset-button:hover:not(:disabled) {
+    transform: translateX(4px);
+  }
+  & .preset-number {
+    display: inline-grid;
+    place-items: center;
+    min-width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: #eff28f;
+    color: #491d36;
+    font-weight: 700;
+  }
+
+  @media (max-width: 520px) {
+    & .quick-verdict {
+      padding: 20px 18px;
+    }
+    & .quick-numbers dd {
+      font-size: 30px;
+    }
+    & .limit-meter {
+      height: 6px;
+      margin: 6px 0 0;
+    }
+    & .sugar-split-inline {
+      padding: 10px 12px;
+      box-shadow: 3px 3px 0 #491d36;
+    }
+    & .workspace-switch > button {
+      min-height: 36px;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    & .limit-meter > span {
+      animation: meter-fill 900ms 150ms var(--ease-out) both;
+    }
+    & :is(.panel, .quick-verdict) {
+      animation: card-in 380ms var(--ease-out) both;
+    }
+  }
+}
+@keyframes meter-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+/* hanya opacity: transform pada kartu akan "mengunci" tombol position: fixed di dalamnya (tombol kamera) */
+@keyframes card-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }

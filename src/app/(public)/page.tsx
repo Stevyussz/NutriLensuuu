@@ -1,11 +1,31 @@
 import Link from "next/link";
 import Image from "next/image";
-import { Camera, FileText, FileCheck2, ScanLine } from "lucide-react";
+import { Camera, FileText, FileCheck2, ScanLine, Plus } from "lucide-react";
 import { StartAnalysis } from "@/components/start-analysis";
 import { Dialog, DialogTrigger, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { requireUser } from "@/core/security/session";
 import { HttpError } from "@/core/security/http";
+import { LensMark } from "@/components/lens-mark";
+import { NaraMascot } from "@/components/brand/nara-mascot";
+
+// Nama-nama sumber gula dari kamus kurasi (src/core/db/dictionary-data.ts), untuk pita berjalan di bawah hero.
+const SUGAR_NAMES = [
+  "sukrosa",
+  "sirup glukosa",
+  "dekstrosa",
+  "fruktosa",
+  "maltosa",
+  "madu",
+  "gula aren",
+  "sirup jagung tinggi fruktosa",
+  "gula invert",
+  "molase",
+  "sirup malt",
+  "gula tebu",
+  "konsentrat jus buah",
+  "sirup beras",
+];
 
 export default async function Home() {
   let registered = false;
@@ -19,6 +39,7 @@ export default async function Home() {
       <div className="landing-opening">
         <header className="landing-header landing-width">
           <Link href="/" className="wordmark">
+            <LensMark />
             NutriLens
           </Link>
           <nav aria-label="Navigasi beranda">
@@ -36,70 +57,138 @@ export default async function Home() {
             className="landing-hero landing-width"
             aria-labelledby="home-title"
           >
-            <h1 id="home-title">
-              Foto labelnya.
-              <br />
-              Kenali isinya.
-            </h1>
-            <p className="landing-intro">
-              Foto komposisi dan tabel gizinya. Periksa hasil baca,
-              <br className="landing-desktop-break" /> lalu lihat ringkasan
-              sesuai kebutuhan Anda.
-            </p>
-            <div className="landing-actions">
-              <div className="landing-scan-action">
-                <ScanLine size={42} aria-hidden />
-                <StartAnalysis label="Mulai scan label" />
+            <div className="landing-hero-copy">
+              <p className="landing-eyebrow">
+                <span aria-hidden className="eyebrow-dot" />
+                Pembaca label pangan berbahasa Indonesia
+              </p>
+              <h1 id="home-title">
+                Foto labelnya.
+                <br />
+                <span className="hero-mark">Kenali isinya.</span>
+              </h1>
+              <p className="landing-intro">
+                Foto komposisi dan tabel gizinya. Periksa hasil baca, lalu lihat
+                ringkasan sesuai kebutuhan Anda.
+              </p>
+              <div className="landing-actions">
+                <div className="landing-scan-action">
+                  <ScanLine size={30} aria-hidden />
+                  <StartAnalysis label="Mulai scan label" />
+                </div>
+                <a href="#cara-baca" className="landing-how-action">
+                  Cara kerjanya
+                </a>
               </div>
-              <a href="#cara-baca" className="landing-how-action">
-                Cara kerjanya
-              </a>
+              <ul className="landing-trust" aria-label="Sekilas">
+                <li>Tanpa membuat akun</li>
+                <li>7.277 bahan di kamus</li>
+                <li>7.899 produk pembanding</li>
+              </ul>
             </div>
-            <p className="landing-account-note">Tanpa membuat akun</p>
+            <figure className="hero-visual">
+              <div className="hero-frame">
+                <Image
+                  src="/assets/story/label-lens.webp"
+                  alt="Ilustrasi komposisi sereal: sukrosa, sirup glukosa, dekstrosa dan madu ditandai kuning sebagai sumber gula."
+                  width={1200}
+                  height={790}
+                  priority
+                  sizes="(max-width: 900px) 92vw, 46vw"
+                />
+                <span className="hero-scanline" aria-hidden />
+              </div>
+              <div className="hero-chip hero-chip-split" aria-hidden>
+                <small>Gula dipecah</small>
+                <strong>4 nama → urutan #1</strong>
+              </div>
+              <div className="hero-chip hero-chip-sugar" aria-hidden>
+                <strong>18 g</strong>
+                <small>gula / sajian · 36% batas harian</small>
+                <span className="hero-meter">
+                  <span style={{ width: "36%" }} />
+                </span>
+              </div>
+              <NaraMascot mood="wave" size={150} className="hero-nara" />
+              <figcaption>Contoh ilustratif, bukan hasil scan.</figcaption>
+            </figure>
           </section>
+          <div className="sugar-ribbon" aria-label="Nama lain untuk gula">
+            <div className="sugar-ribbon-track">
+              {[0, 1].map((copy) => (
+                <ul key={copy} aria-hidden={copy === 1 || undefined}>
+                  {SUGAR_NAMES.map((name) => (
+                    <li key={name}>{name}</li>
+                  ))}
+                </ul>
+              ))}
+            </div>
+          </div>
           <section
             className="landing-example"
             aria-labelledby="label-example-title"
           >
             <div className="landing-width">
-              <h2 id="label-example-title">
-                Satu label. Beberapa nama untuk gula.
-              </h2>
-              <p className="ingredient-index-intro">
-                Gula, dekstrosa, dan madu sama-sama sumber gula. Banyaknya nama
-                bukan ukuran gram gula.
-              </p>
-              <div className="ingredient-index">
-                {[
-                  ["/assets/plates/wheat.png", "Gandum utuh"],
-                  ["/assets/plates/sugar.png", "Gula"],
-                  ["/assets/plates/dextrose.png", "Dekstrosa"],
-                  ["/assets/plates/honey.png", "Madu"],
-                ].map(([id, label]) => (
-                  <div className="ingredient-index-item" key={id}>
-                    <Image
-                      src={id}
-                      alt=""
-                      width={230}
-                      height={110}
-                      sizes="(max-width: 520px) 22vw, (max-width: 900px) 18vw, 230px"
-                    />
-                    <strong>{label}</strong>
+              <div className="landing-split">
+                <div className="reveal">
+                  <p className="section-kicker">Masalahnya</p>
+                  <h2 id="label-example-title">
+                    Satu label. Beberapa nama untuk gula.
+                  </h2>
+                  <p className="ingredient-index-intro">
+                    Gula, dekstrosa, dan madu sama-sama sumber gula. Banyaknya
+                    nama bukan ukuran gram gula, tetapi kalau dipecah, gula bisa
+                    tidak tampil di urutan pertama komposisi.
+                  </p>
+                  <div className="ingredient-index">
+                    {[
+                      ["/assets/plates/wheat.png", "Gandum utuh"],
+                      ["/assets/plates/sugar.png", "Gula"],
+                      ["/assets/plates/dextrose.png", "Dekstrosa"],
+                      ["/assets/plates/honey.png", "Madu"],
+                    ].map(([id, label]) => (
+                      <div className="ingredient-index-item" key={id}>
+                        <Image
+                          src={id}
+                          alt=""
+                          width={230}
+                          height={110}
+                          sizes="(max-width: 520px) 40vw, 180px"
+                        />
+                        <strong>{label}</strong>
+                      </div>
+                    ))}
                   </div>
-                ))}
-                <p className="ingredient-index-note">
-                  Contoh ilustratif,
-                  <br /> bukan hasil scan.
-                </p>
+                </div>
+                <figure className="story-card reveal">
+                  <Image
+                    src="/assets/story/sugar-rank.webp"
+                    alt="Ilustrasi grafik urutan bahan: setelah digabung, gula menjadi balok tertinggi di urutan pertama, di atas gandum."
+                    width={1000}
+                    height={523}
+                    sizes="(max-width: 900px) 92vw, 44vw"
+                  />
+                  <figcaption>
+                    <strong>Digabung, gula naik ke urutan #1.</strong>
+                    Berat tiap bahan diperkirakan dari urutannya di label.
+                  </figcaption>
+                </figure>
               </div>
+              <p className="ingredient-index-note">
+                Contoh ilustratif, bukan hasil scan.
+              </p>
               <section
                 id="cara-baca"
                 className="landing-steps"
                 aria-labelledby="steps-title"
               >
+                <p className="section-kicker">Cara kerjanya</p>
                 <h2 id="steps-title">Dari foto, jadi lebih paham.</h2>
                 <ol>
-                  <li>
+                  <li className="reveal">
+                    <span className="step-number" aria-hidden>
+                      01
+                    </span>
                     <Camera aria-hidden />
                     <div>
                       <h3>1. Foto</h3>
@@ -108,7 +197,10 @@ export default async function Home() {
                       </p>
                     </div>
                   </li>
-                  <li>
+                  <li className="reveal">
+                    <span className="step-number" aria-hidden>
+                      02
+                    </span>
                     <FileText aria-hidden />
                     <div>
                       <h3>2. Periksa</h3>
@@ -118,7 +210,10 @@ export default async function Home() {
                       </p>
                     </div>
                   </li>
-                  <li>
+                  <li className="reveal">
+                    <span className="step-number" aria-hidden>
+                      03
+                    </span>
                     <FileCheck2 aria-hidden />
                     <div>
                       <h3>3. Pahami</h3>
@@ -130,6 +225,81 @@ export default async function Home() {
                   </li>
                 </ol>
               </section>
+            </div>
+          </section>
+          <section className="landing-story" aria-labelledby="story-title">
+            <div className="landing-width landing-story-grid">
+              <figure className="story-card story-card-tilt reveal">
+                <Image
+                  src="/assets/story/front-claim.webp"
+                  alt="Ilustrasi kotak sereal bertuliskan Mengandung gandum utuh, dengan pembeli yang bertanya: benarkah?"
+                  width={1000}
+                  height={613}
+                  sizes="(max-width: 900px) 92vw, 40vw"
+                />
+              </figure>
+              <div className="reveal">
+                <p className="section-kicker">Di depan rak</p>
+                <h2 id="story-title">
+                  Klaim ada di depan.
+                  <br />
+                  Jawabannya di belakang.
+                </h2>
+                <p>
+                  Kemasan bisa menonjolkan &ldquo;gandum utuh&rdquo; sementara
+                  komposisinya memuat beberapa sumber gula. NutriLens membaca
+                  bagian belakang untuk Anda: komposisi, tabel gizi, dan batas
+                  harian di profil.
+                </p>
+              </div>
+              <div className="reveal landing-story-copy-2">
+                <h3>Tulisan kecil, keputusan cepat.</h3>
+                <p>
+                  Foto 1–6 sisi kemasan. Angka yang tidak tercantum tetap
+                  kosong, tidak dianggap nol, dan pilihan pengganti dibandingkan
+                  per 100 g.
+                </p>
+              </div>
+              <figure className="story-card reveal">
+                <Image
+                  src="/assets/story/shelf.webp"
+                  alt="Ilustrasi pembeli memicingkan mata membaca label di depan rak minimarket yang penuh kemasan."
+                  width={1000}
+                  height={563}
+                  sizes="(max-width: 900px) 92vw, 40vw"
+                />
+              </figure>
+            </div>
+          </section>
+          <section className="landing-nara" aria-labelledby="nara-title">
+            <div className="landing-width landing-nara-grid">
+              <div className="landing-nara-stage reveal">
+                <NaraMascot mood="happy" size={240} />
+              </div>
+              <div className="reveal">
+                <p className="section-kicker">Kenalan dengan Nara</p>
+                <h2 id="nara-title">
+                  Teman baca label
+                  <br />
+                  yang tidak mengarang angka.
+                </h2>
+                <p className="landing-nara-intro">
+                  Nara menjelaskan hasil scan dengan bahasa sehari-hari. Semua
+                  angka di jawabannya diambil dari perhitungan server; Nara
+                  hanya menyusun kalimatnya.
+                </p>
+                <div className="nara-chat" aria-label="Contoh percakapan">
+                  <p className="nara-chat-user">
+                    Kenapa gulanya dianggap dipecah?
+                  </p>
+                  <p className="nara-chat-nara">
+                    Ada empat nama sumber gula di komposisinya: sukrosa, sirup
+                    glukosa, dekstrosa dan madu. Kalau digabung, perkiraan
+                    beratnya mengalahkan gandum di urutan pertama.
+                  </p>
+                  <small>Contoh percakapan, bukan hasil scan.</small>
+                </div>
+              </div>
             </div>
           </section>
           <div className="landing-continuation">
@@ -144,7 +314,10 @@ export default async function Home() {
               </h2>
               <div className="landing-detail-list">
                 <details>
-                  <summary>Kenali bahan dan nama lainnya</summary>
+                  <summary>
+                    Kenali bahan dan nama lainnya
+                    <Plus aria-hidden />
+                  </summary>
                   <p>
                     Cari nama lain gula, kode INS dan E-number. Kamus bahan
                     memakai taksonomi Open Food Facts dengan tautan sumber. Nama
@@ -153,7 +326,10 @@ export default async function Home() {
                   </p>
                 </details>
                 <details>
-                  <summary>Sesuaikan dengan kebutuhan Anda</summary>
+                  <summary>
+                    Sesuaikan dengan kebutuhan Anda
+                    <Plus aria-hidden />
+                  </summary>
                   <p>
                     Atur batas gula, natrium, alergi dan kondisi yang ingin Anda
                     perhatikan. Profil dimulai tanpa asumsi kondisi medis. Hasil
@@ -162,7 +338,10 @@ export default async function Home() {
                   </p>
                 </details>
                 <details>
-                  <summary>Bandingkan pilihan yang tersedia</summary>
+                  <summary>
+                    Bandingkan pilihan yang tersedia
+                    <Plus aria-hidden />
+                  </summary>
                   <p>
                     Kandidat pembanding berasal dari kategori dan rasa yang
                     mirip. Periksa gizi, ukuran sajian dan biayanya; harga yang
@@ -181,6 +360,7 @@ export default async function Home() {
                 </h2>
                 <p>Siapkan bagian komposisi dan tabel gizinya.</p>
               </div>
+              <NaraMascot mood="wave" size={130} className="final-nara" />
               <StartAnalysis />
             </section>
           </div>
@@ -188,7 +368,10 @@ export default async function Home() {
       </div>
       <footer className="landing-footer landing-width">
         <div>
-          <strong>NutriLens</strong>
+          <strong>
+            <LensMark />
+            NutriLens
+          </strong>
           <p>Baca komposisi. Putuskan sendiri.</p>
         </div>
         <Dialog>

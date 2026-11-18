@@ -63,7 +63,7 @@ Database terisi otomatis oleh service `seeder` (katalog 7.899 produk dan kamus 7
 2. Tempel kuncinya di `.env`: `GEMINI_API_KEY=kunci-anda` (biarkan `GEMINI_MODEL=gemini-2.5-flash`).
 3. Terapkan dengan `docker compose up -d`. Compose membuat ulang service `app` dengan kunci baru; data tidak hilang.
 
-Lalu di **Scan label → Foto label**, unggah foto kemasan sungguhan (tabel gizi + komposisi), atau pakai foto label sintetis yang angka aslinya sudah diketahui, supaya hasil bacaan AI bisa dicocokkan:
+Lalu di **Scan label → Foto kemasan**, unggah foto kemasan sungguhan (tabel gizi + komposisi), atau pakai foto label sintetis yang angka aslinya sudah diketahui, supaya hasil bacaan AI bisa dicocokkan:
 
 | File                               | Angka di label                                                                                                |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------- |

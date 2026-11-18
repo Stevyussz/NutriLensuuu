@@ -5,6 +5,8 @@ import { requireUser } from "@/core/security/session";
 import { HttpError } from "@/core/security/http";
 import { LoginForm } from "./login-form";
 import { StartAnalysis } from "./start-analysis";
+import { NaraMascot } from "@/components/brand/nara-mascot";
+import { LensMark } from "@/components/lens-mark";
 
 /** Halaman /login & /register (server component). Kalau udah login pake akun, langsung dilempar ke tujuan. */
 export async function AuthScreen({
@@ -27,6 +29,7 @@ export async function AuthScreen({
       <div className="shell auth-shell">
         <header className="public-header">
           <Link href="/" className="wordmark">
+            <LensMark />
             Nutri<span>Lens</span>
             <span className="wordmark-dot" />
           </Link>
@@ -37,6 +40,7 @@ export async function AuthScreen({
         </header>
         <main id="main" className="auth-layout">
           <aside className="auth-intro" aria-label="Tentang akun Anda">
+            <NaraMascot mood="wave" size={110} className="auth-mascot" />
             <h2>
               {registering
                 ? "Pilihan Anda, lebih personal."

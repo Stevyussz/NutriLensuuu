@@ -4,6 +4,7 @@ import { PwaRegistration } from "@/components/pwa-registration";
 import "./globals.css";
 import "./application.css";
 import "./landing.css";
+import "./brand.css";
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
