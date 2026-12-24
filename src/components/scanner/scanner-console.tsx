@@ -4,6 +4,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileText, Camera, ClipboardList } from "lucide-react";
 import { MAX_SCAN_PHOTOS } from "@/core/scan-photo-limits";
 import { photoSelectionReducer } from "@/core/photo-selection";
+import {
+  cancelPreuploadedPhoto,
+  preuploadScanPhoto,
+} from "@/core/upload-scan-photos";
 import { requestApi } from "@/core/browser-api";
 import { presetOutputSchema, profileOutputSchema } from "@/core/api-schemas";
 import { historyDetailSchema } from "@/core/history-schema";
@@ -146,6 +150,12 @@ export function ScannerConsole({ historyId }: { historyId?: string }) {
     const incoming = Array.from(input.files ?? []);
     input.value = "";
     updatePhotos({ type: "add", files: incoming });
+    // Mulai kompresi & pre-upload di latar belakang agar saat klik Baca langsung jalan.
+    for (const file of incoming) {
+      if (file.size > 0 && file.size <= 5 * 1024 * 1024) {
+        preuploadScanPhoto(file);
+      }
+    }
   }
   function chooseCatalogue(draft: CatalogueProduct) {
     const form = formRef.current;
@@ -472,8 +482,11 @@ export function ScannerConsole({ historyId }: { historyId?: string }) {
                 files={photos}
                 onCapture={(file) => {
                   updatePhotos({ type: "add", files: [file] });
+                  preuploadScanPhoto(file);
                 }}
                 onRemove={(index) => {
+                  const target = photos[index];
+                  if (target) cancelPreuploadedPhoto(target);
                   updatePhotos({ type: "remove", index });
                   if (photoInput.current) photoInput.current.value = "";
                 }}
@@ -627,6 +640,7 @@ export function ScannerConsole({ historyId }: { historyId?: string }) {
             queryClient.invalidateQueries({ queryKey: ["history"] });
           }}
           onNew={() => {
+            for (const file of photos) cancelPreuploadedPhoto(file);
             setWorkspace("entry");
             setMode("photo");
             updatePhotos({ type: "reset" });

@@ -11,6 +11,7 @@ import { enforceRequestLimit } from "@/core/security/shared-rate-limiter";
 import { extractPhotoForReview } from "@/core/ai/photo-extraction";
 import { getDb } from "@/core/db/client";
 import { savePhotoHistory } from "@/core/db/photo-history";
+import { recordAnonymousObservation } from "@/core/db/community-learning";
 import { readUploadedPhotos, uploadPathsSchema } from "@/core/scan-uploads";
 import {
   MAX_SCAN_PHOTOS,
@@ -60,12 +61,15 @@ export async function POST(request: Request) {
     }
     try {
       const review = await extractPhotoForReview(images);
+      const db = await getDb();
       const historyId = await savePhotoHistory(
-        await getDb(),
+        db,
         user._id,
         review,
         user.healthProfile,
       ).catch(() => undefined);
+      // Catat observasi anonim terpisah (anti data-poisoning) untuk memperkaya pengetahuan produk.
+      void recordAnonymousObservation(db, review, user._id).catch(() => {});
       return NextResponse.json(
         { ...review, historyId },
         {

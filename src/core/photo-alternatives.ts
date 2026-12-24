@@ -17,6 +17,7 @@ import { reconcilePhotoReading } from "./ai/vision-policy";
 import { candidateMatch } from "./product-research";
 import { decimal } from "./utils";
 import { enforceRequestLimit } from "./security/shared-rate-limiter";
+import { cacheVerifiedLiveCatalogue } from "./db/community-learning";
 const fold = (s: string) =>
   s
     .normalize("NFKD")
@@ -667,7 +668,13 @@ export async function findPhotoAlternatives(
       const v = catalogueSchema.safeParse(p);
       if (v.success) rows.push(v.data);
     }
-  if (live.status === "fulfilled") rows.push(...live.value);
+  if (live.status === "fulfilled") {
+    rows.push(...live.value);
+    if (live.value.length) {
+      // Simpan produk Indonesia terverifikasi dari katalog live ke MongoDB agar database terus berkembang.
+      void cacheVerifiedLiveCatalogue(db, live.value).catch(() => {});
+    }
+  }
   const result = rankAlternatives(review, health, rows);
   if (userId && !["NEED_LABEL", "ALLERGY_ALERT"].includes(result.status)) {
     const history = await db
