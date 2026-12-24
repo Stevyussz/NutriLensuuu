@@ -4,6 +4,7 @@ import {
   MAX_SCAN_PHOTO_BYTES,
 } from "@/core/scan-photo-limits";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   Camera,
   Check,
@@ -103,6 +104,11 @@ export function LiveCamera({
   useEffect(() => {
     onFullscreenChange?.(isFullscreen);
     if (!isFullscreen) return;
+    // Saat berpindah ke portal document.body, pasang ulang stream ke elemen <video> yang baru.
+    if (video.current && stream.current && video.current.srcObject !== stream.current) {
+      video.current.srcObject = stream.current;
+      void video.current.play().catch(() => {});
+    }
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     shutter.current?.focus({ preventScroll: true });
@@ -300,22 +306,26 @@ export function LiveCamera({
     </div>
   );
 
+  const galleryLabel = files.length
+    ? "Tambahkan foto dari galeri"
+    : "Pilih foto dari galeri";
   const galleryButton = (
     <Button
       variant="ghost"
       className="camera-gallery"
+      aria-label={galleryLabel}
       onClick={() => {
         if (isFullscreen) stop();
         onGallery();
       }}
       disabled={!active || files.length >= MAX_SCAN_PHOTOS}
     >
-      <ImagePlus size={17} aria-hidden />
-      {files.length ? "Tambahkan foto dari galeri" : "Pilih foto dari galeri"}
+      <ImagePlus size={18} aria-hidden />
+      <span>{isFullscreen ? "Galeri" : galleryLabel}</span>
     </Button>
   );
 
-  return (
+  const cameraNode = (
     <div
       className={`live-camera${isFullscreen ? " camera-fullscreen" : ""}`}
       role={isFullscreen ? "dialog" : undefined}
@@ -341,22 +351,24 @@ export function LiveCamera({
                 {currentStep.title} · {files.length}/{MAX_SCAN_PHOTOS}
               </div>
               <div className="camera-toolbar">
-                <Button
-                  variant="ghost"
+                <button
+                  type="button"
+                  className="camera-icon-btn"
                   aria-label="Ganti kamera"
                   onClick={() =>
                     start(facing === "environment" ? "user" : "environment")
                   }
                 >
-                  <SwitchCamera size={20} />
-                </Button>
-                <Button
-                  variant="ghost"
+                  <SwitchCamera size={20} aria-hidden />
+                </button>
+                <button
+                  type="button"
+                  className="camera-icon-btn"
                   aria-label="Matikan kamera"
                   onClick={stop}
                 >
-                  <X size={20} />
-                </Button>
+                  <X size={20} aria-hidden />
+                </button>
               </div>
             </div>
             <div className="camera-step-pills" role="tablist" aria-label="Tahap foto kemasan">
@@ -416,7 +428,7 @@ export function LiveCamera({
               disabled={files.length >= MAX_SCAN_PHOTOS || capturing || !active}
               onClick={capture}
             >
-              <Camera size={25} aria-hidden />
+              <Camera size={26} aria-hidden />
             </button>
             <div className="camera-dock-side camera-dock-right">
               {files.length > 0 && onAnalyze ? (
@@ -461,4 +473,9 @@ export function LiveCamera({
       )}
     </div>
   );
+
+  if (isFullscreen && typeof document !== "undefined") {
+    return createPortal(cameraNode, document.body);
+  }
+  return cameraNode;
 }
