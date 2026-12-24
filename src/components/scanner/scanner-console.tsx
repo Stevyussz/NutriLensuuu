@@ -65,6 +65,7 @@ export function ScannerConsole({ historyId }: { historyId?: string }) {
     { files: [], error: "" },
   );
   const [galleryOpen, setGalleryOpen] = useState(false);
+  const [cameraFullscreen, setCameraFullscreen] = useState(false);
   const photoInput = useRef<HTMLInputElement>(null);
   const photoFailure = useRef<HTMLParagraphElement>(null);
   const selectedFiles = photos.map((file) => file.name);
@@ -162,6 +163,22 @@ export function ScannerConsole({ historyId }: { historyId?: string }) {
       form.querySelector<HTMLInputElement>('[name="price"]')?.focus(),
     );
   }
+  function submitPhotosNow() {
+    setFormError("");
+    setActiveCase("");
+    if (
+      !photos.length ||
+      photos.length > MAX_SCAN_PHOTOS ||
+      photos.some((file) => !(file instanceof File) || !file.size)
+    ) {
+      setFormError("Pilih foto label terlebih dahulu.");
+      return;
+    }
+    const body = new FormData();
+    for (const file of photos) body.append("image", file);
+    submittedPhotos.current = photos;
+    extraction.mutate(body);
+  }
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFormError("");
@@ -169,17 +186,7 @@ export function ScannerConsole({ historyId }: { historyId?: string }) {
     const form = new FormData(event.currentTarget);
     try {
       if (mode === "photo") {
-        const body = new FormData();
-        const files = photos;
-        if (
-          !files.length ||
-          files.length > MAX_SCAN_PHOTOS ||
-          files.some((file) => !(file instanceof File) || !file.size)
-        )
-          throw new Error("Pilih foto label terlebih dahulu.");
-        for (const file of files as File[]) body.append("image", file);
-        submittedPhotos.current = files as File[];
-        extraction.mutate(body);
+        submitPhotosNow();
         return;
       }
       if (mode === "label") {
@@ -474,6 +481,8 @@ export function ScannerConsole({ historyId }: { historyId?: string }) {
                   setGalleryOpen(true);
                   photoInput.current?.click();
                 }}
+                onAnalyze={submitPhotosNow}
+                onFullscreenChange={setCameraFullscreen}
               />
               <aside className="capture-guide" aria-label="Panduan foto label">
                 <h3>Beberapa sisi, satu produk.</h3>
@@ -553,7 +562,10 @@ export function ScannerConsole({ historyId }: { historyId?: string }) {
           )}
           <Button
             className={`mt-6 ${mode === "photo" && photos.length > 0 ? "camera-submit-ready" : ""}`}
-            hidden={mode === "photo" && photos.length === 0 && !busy}
+            hidden={
+              (mode === "photo" && photos.length === 0 && !busy) ||
+              (mode === "photo" && cameraFullscreen)
+            }
             type="submit"
             disabled={busy || (mode === "photo" && photos.length === 0)}
           >

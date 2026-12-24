@@ -1,19 +1,24 @@
 import { requestViaSocket } from "./router-transport";
 import { GoogleGenAI, MediaResolution, type Schema } from "@google/genai";
-import { geminiModel } from "./model";
+import { geminiCandidateModels, geminiModel } from "./model";
 
 export function usesRouter() {
   return Boolean(
     process.env.NINE_ROUTER_BASE_URL?.trim() || process.env.NINE_ROUTER_API_KEY,
   );
 }
+export function hasDirectGemini() {
+  return Boolean(process.env.GEMINI_API_KEY?.trim());
+}
 export function aiAvailable() {
-  return usesRouter()
-    ? Boolean(
+  return (
+    (usesRouter() &&
+      Boolean(
         process.env.NINE_ROUTER_BASE_URL?.trim() &&
         process.env.NINE_ROUTER_API_KEY,
-      )
-    : Boolean(process.env.GEMINI_API_KEY);
+      )) ||
+    hasDirectGemini()
+  );
 }
 export function aiProviderLabel() {
   return usesRouter() ? "9Router" : "Gemini";
@@ -113,6 +118,65 @@ function reassembleSseContent(sseText: string): string {
   return combined;
 }
 
+/** Panggil Gemini API langsung dengan fallback otomatis antar model cepat bila model utama sibuk (404/429/503). */
+async function generateViaGemini(
+  prompt: string,
+  schema: Schema,
+  images: { bytes: Uint8Array; mime: string }[],
+  timeoutMs: number,
+): Promise<unknown> {
+  const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+  const models = geminiCandidateModels();
+  const deadline = Date.now() + timeoutMs;
+  let lastError: unknown;
+  for (let idx = 0; idx < models.length; idx++) {
+    const remaining = deadline - Date.now();
+    if (remaining < 2500) break;
+    const perTryTimeout =
+      idx === models.length - 1
+        ? remaining
+        : Math.min(remaining, Math.max(12000, Math.floor(remaining * 0.65)));
+    try {
+      const response = await ai.models.generateContent({
+        model: models[idx],
+        contents: [
+          {
+            role: "user",
+            parts: [
+              { text: prompt },
+              ...images.map((image) => ({
+                inlineData: {
+                  data: Buffer.from(image.bytes).toString("base64"),
+                  mimeType: image.mime,
+                },
+              })),
+            ],
+          },
+        ],
+        config: {
+          responseMimeType: "application/json",
+          responseSchema: schema,
+          temperature: 0,
+          ...(images.length
+            ? { mediaResolution: MediaResolution.MEDIA_RESOLUTION_HIGH }
+            : {}),
+          httpOptions: { timeout: perTryTimeout },
+        },
+      });
+      const parsed: unknown = JSON.parse(response.text || "{}");
+      return Array.isArray(parsed) && parsed.length === 1 ? parsed[0] : parsed;
+    } catch (error) {
+      lastError = error;
+      const status =
+        error && typeof error === "object" && "status" in error
+          ? Number((error as { status: unknown }).status)
+          : 0;
+      if (![404, 429, 500, 502, 503, 504].includes(status)) throw error;
+    }
+  }
+  throw lastError ?? new Error("Gemini request failed");
+}
+
 /**
  * Satu-satunya pintu buat manggil AI (Gemini atau gateway kompatibel OpenAI).
  * Cuma jalan di server. Error asli, API key, dan respons mentah ga pernah dikirim ke browser.
@@ -142,87 +206,75 @@ export async function generateStructuredJson(
             timeoutMs,
           )
       : (url, options) => fetch(url, options);
-    const response = await routerFetch(endpoint, {
-      method: "POST",
-      signal: AbortSignal.timeout(timeoutMs),
-      redirect: "error",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${process.env.NINE_ROUTER_API_KEY}`,
-      },
-      body: JSON.stringify({
-        model: process.env.NINE_ROUTER_MODEL || "ag/gemini-3.8-flash-low",
-        stream: false,
-        temperature: 0,
-        max_tokens: 6000,
-        response_format: { type: "json_object" },
-        messages: [
-          {
-            role: "system",
-            content: `Return ONLY a raw JSON object matching this contract with no prose and no markdown fences. ${JSON.stringify(jsonContract(schema))}`,
-          },
-          {
-            role: "user",
-            content: [
-              { type: "text", text: prompt },
-              ...images.map((image) => ({
-                type: "image_url",
-                image_url: {
-                  url: `data:${image.mime};base64,${Buffer.from(image.bytes).toString("base64")}`,
-                  detail: "high",
-                },
-              })),
-            ],
-          },
-        ],
-      }),
-    });
-    if (!response.ok)
-      throw Object.assign(new Error("Router request failed"), {
-        status: response.status,
-      });
-    const text = await response.text();
-    if (text.length > 2000000) throw new Error("Router response too large");
-    if (text.trimStart().startsWith("data:")) {
-      const assembled = reassembleSseContent(text);
-      if (!assembled) throw new Error("Router returned empty SSE stream");
-      return parseRouterJsonContent(assembled);
-    }
-    const payload = JSON.parse(text);
-    const message = payload.choices?.[0]?.message;
-    if (payload.choices?.[0]?.finish_reason === "length")
-      throw new Error("Router response truncated");
-    if (typeof message?.content !== "string")
-      throw new Error("Router returned no JSON content");
-    return parseRouterJsonContent(message.content);
-  }
-  const response = await new GoogleGenAI({
-    apiKey: process.env.GEMINI_API_KEY,
-  }).models.generateContent({
-    model: geminiModel(),
-    contents: [
-      {
-        role: "user",
-        parts: [
-          { text: prompt },
-          ...images.map((image) => ({
-            inlineData: {
-              data: Buffer.from(image.bytes).toString("base64"),
-              mimeType: image.mime,
+    const routerStart = Date.now();
+    try {
+      const response = await routerFetch(endpoint, {
+        method: "POST",
+        signal: AbortSignal.timeout(
+          hasDirectGemini() && !socketPath
+            ? Math.min(timeoutMs, 15000)
+            : timeoutMs,
+        ),
+        redirect: "error",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${process.env.NINE_ROUTER_API_KEY}`,
+        },
+        body: JSON.stringify({
+          model: process.env.NINE_ROUTER_MODEL || "ag/gemini-3.8-flash-low",
+          stream: false,
+          temperature: 0,
+          max_tokens: 6000,
+          response_format: { type: "json_object" },
+          messages: [
+            {
+              role: "system",
+              content: `Return ONLY a raw JSON object matching this contract with no prose and no markdown fences. ${JSON.stringify(jsonContract(schema))}`,
             },
-          })),
-        ],
-      },
-    ],
-    config: {
-      responseMimeType: "application/json",
-      responseSchema: schema,
-      temperature: 0,
-      ...(images.length
-        ? { mediaResolution: MediaResolution.MEDIA_RESOLUTION_HIGH }
-        : {}),
-      httpOptions: { timeout: timeoutMs },
-    },
-  });
-  return JSON.parse(response.text || "{}");
+            {
+              role: "user",
+              content: [
+                { type: "text", text: prompt },
+                ...images.map((image) => ({
+                  type: "image_url",
+                  image_url: {
+                    url: `data:${image.mime};base64,${Buffer.from(image.bytes).toString("base64")}`,
+                    detail: "high",
+                  },
+                })),
+              ],
+            },
+          ],
+        }),
+      });
+      if (!response.ok)
+        throw Object.assign(new Error("Router request failed"), {
+          status: response.status,
+        });
+      const text = await response.text();
+      if (text.length > 2000000) throw new Error("Router response too large");
+      if (text.trimStart().startsWith("data:")) {
+        const assembled = reassembleSseContent(text);
+        if (!assembled) throw new Error("Router returned empty SSE stream");
+        return parseRouterJsonContent(assembled);
+      }
+      const payload = JSON.parse(text);
+      const message = payload.choices?.[0]?.message;
+      if (payload.choices?.[0]?.finish_reason === "length")
+        throw new Error("Router response truncated");
+      if (typeof message?.content !== "string")
+        throw new Error("Router returned no JSON content");
+      return parseRouterJsonContent(message.content);
+    } catch (routerError) {
+      if (hasDirectGemini() && !socketPath) {
+        const remaining = Math.max(
+          15000,
+          timeoutMs - (Date.now() - routerStart),
+        );
+        return generateViaGemini(prompt, schema, images, remaining);
+      }
+      throw routerError;
+    }
+  }
+  return generateViaGemini(prompt, schema, images, timeoutMs);
 }

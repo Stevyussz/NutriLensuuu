@@ -4,20 +4,69 @@ import {
   MAX_SCAN_PHOTO_BYTES,
 } from "@/core/scan-photo-limits";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Camera, ScanLine, SwitchCamera, X, ImagePlus } from "lucide-react";
+import {
+  Camera,
+  Check,
+  ImagePlus,
+  ScanLine,
+  SwitchCamera,
+  X,
+} from "lucide-react";
 import { Button } from "../ui/button";
 import { PhotoInspector } from "./photo-inspector";
+
+type CaptureStep = {
+  id: string;
+  shortLabel: string;
+  title: string;
+  instruction: string;
+  frame: "portrait" | "wide";
+};
+
+const CAPTURE_STEPS: CaptureStep[] = [
+  {
+    id: "front",
+    shortLabel: "1. Depan",
+    title: "Depan kemasan",
+    instruction: "Arahkan ke merek & nama produk di bagian depan kemasan.",
+    frame: "portrait",
+  },
+  {
+    id: "nutrition",
+    shortLabel: "2. Tabel gizi",
+    title: "Tabel informasi gizi",
+    instruction: "Fokuskan pada angka gula, natrium, dan takaran saji.",
+    frame: "portrait",
+  },
+  {
+    id: "ingredients",
+    shortLabel: "3. Komposisi",
+    title: "Daftar komposisi",
+    instruction: "Tangkap seluruh urutan bahan dari awal sampai akhir.",
+    frame: "wide",
+  },
+  {
+    id: "extra",
+    shortLabel: "4+. Sisi lain",
+    title: "Sisi tambahan (opsional)",
+    instruction: "Tambahkan sudut lain jika ada teks melingkar atau terpotong.",
+    frame: "portrait",
+  },
+];
+
 type Props = {
   active: boolean;
   files: File[];
   onCapture: (file: File) => void;
   onRemove: (index: number) => void;
   onGallery: () => void;
+  onAnalyze?: () => void;
+  onFullscreenChange?: (open: boolean) => void;
 };
 /**
- * Kamera langsung di halaman scan (getUserMedia).
- * Kamera dimatiin otomatis kalau pindah tab, halaman disembunyiin, atau foto lagi diproses,
- * biar lampu kamera ga nyala terus & baterai ga boros.
+ * Kamera langsung terpandu (fullscreen fokus foto di halaman /scanner, tanpa pindah route).
+ * Orientasi otomatis mengikuti layar (portrait di HP, landscape di desktop) dan
+ * kamera dimatikan otomatis saat pindah tab, ditutup, atau foto mulai diproses.
  */
 export function LiveCamera({
   active,
@@ -25,6 +74,8 @@ export function LiveCamera({
   onCapture,
   onRemove,
   onGallery,
+  onAnalyze,
+  onFullscreenChange,
 }: Props) {
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
@@ -39,16 +90,33 @@ export function LiveCamera({
   const [error, setError] = useState("");
   const [facing, setFacing] = useState<"environment" | "user">("environment");
   const [capturing, setCapturing] = useState(false);
+  const [flash, setFlash] = useState(false);
+  const [manualStep, setManualStep] = useState<number | null>(null);
   const [previews, setPreviews] = useState<string[]>([]);
   const shutter = useRef<HTMLButtonElement>(null);
+
+  const isFullscreen = state === "ready";
+  const autoStep = Math.min(files.length, CAPTURE_STEPS.length - 1);
+  const stepIndex = manualStep ?? autoStep;
+  const currentStep = CAPTURE_STEPS[stepIndex] ?? CAPTURE_STEPS[0];
+
   useEffect(() => {
-    if (state === "ready") shutter.current?.focus({ preventScroll: true });
-  }, [state]);
+    onFullscreenChange?.(isFullscreen);
+    if (!isFullscreen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    shutter.current?.focus({ preventScroll: true });
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isFullscreen, onFullscreenChange]);
+
   useEffect(() => {
     const urls = files.map((file) => URL.createObjectURL(file));
     setPreviews(urls);
     return () => urls.forEach((url) => URL.revokeObjectURL(url));
   }, [files]);
+
   const stop = useCallback(() => {
     ticket.current++;
     stream.current?.getTracks().forEach((track) => {
@@ -58,18 +126,29 @@ export function LiveCamera({
     stream.current = null;
     if (video.current) video.current.srcObject = null;
     setState("idle");
+    setManualStep(null);
   }, []);
+
   useEffect(() => {
     if (!active) stop();
     return stop;
   }, [active, stop]);
+
   useEffect(() => {
     const visibility = () => {
       if (document.hidden) stop();
     };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && isFullscreen) stop();
+    };
     document.addEventListener("visibilitychange", visibility);
-    return () => document.removeEventListener("visibilitychange", visibility);
-  }, [stop]);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("visibilitychange", visibility);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [stop, isFullscreen]);
+
   async function start(direction = facing) {
     stop();
     setError("");
@@ -83,12 +162,16 @@ export function LiveCamera({
     const current = ++ticket.current;
     setState("requesting");
     try {
+      // Di layar HP portrait, minta resolusi portrait alami agar pratinjau tidak terpaksa landscape.
+      const isPortrait =
+        typeof window !== "undefined" &&
+        window.innerHeight > window.innerWidth;
       const media = await navigator.mediaDevices.getUserMedia({
         audio: false,
         video: {
           facingMode: { ideal: direction },
-          width: { ideal: 1920 },
-          height: { ideal: 1440 },
+          width: { ideal: isPortrait ? 1080 : 1920 },
+          height: { ideal: isPortrait ? 1920 : 1440 },
         },
       });
       if (current !== ticket.current || !activeRef.current) {
@@ -125,6 +208,7 @@ export function LiveCamera({
       );
     }
   }
+
   async function capture() {
     const element = video.current;
     if (
@@ -142,7 +226,7 @@ export function LiveCamera({
       const canvas = document.createElement("canvas");
       const scale = Math.min(
         1,
-        3000 / Math.max(element.videoWidth, element.videoHeight),
+        2400 / Math.max(element.videoWidth, element.videoHeight),
       );
       canvas.width = Math.round(element.videoWidth * scale);
       canvas.height = Math.round(element.videoHeight * scale);
@@ -153,13 +237,16 @@ export function LiveCamera({
         canvas.toBlob(
           (value) => (value ? resolve(value) : reject(Error("Capture failed"))),
           "image/jpeg",
-          0.94,
+          0.9,
         ),
       );
       if (!activeRef.current || current !== ticket.current) return;
       if (blob.size > MAX_SCAN_PHOTO_BYTES) throw Error("Image too large");
+      setFlash(true);
+      window.setTimeout(() => setFlash(false), 180);
+      setManualStep(null);
       onCapture(
-        new File([blob], `label-kamera-${Date.now()}.jpg`, {
+        new File([blob], `label-${currentStep.id}-${Date.now()}.jpg`, {
           type: "image/jpeg",
         }),
       );
@@ -171,8 +258,70 @@ export function LiveCamera({
       setCapturing(false);
     }
   }
+
+  const selectionSummary = files.length > 0 && (
+    <div
+      className="camera-selection-summary"
+      role="status"
+      aria-label="Pilihan foto"
+    >
+      <strong>
+        {files.length} dari {MAX_SCAN_PHOTOS} foto dipilih
+      </strong>
+      <p>
+        {files.length >= MAX_SCAN_PHOTOS
+          ? "Batas tercapai. Buang foto yang ingin diganti."
+          : "Bisa dibaca sekarang. Tambahkan sisi lain jika perlu."}
+      </p>
+    </div>
+  );
+
+  const thumbnailStrip = previews.length > 0 && (
+    <div className="camera-selections" aria-label="Foto yang akan dibaca">
+      {previews.map((url, index) => (
+        <div key={url}>
+          <PhotoInspector
+            url={url}
+            index={index}
+            alt={`Foto pilihan ${index + 1}`}
+            onInspect={stop}
+          />
+          <button
+            type="button"
+            className="camera-remove"
+            aria-label={`Buang foto ${index + 1}`}
+            disabled={!active}
+            onClick={() => onRemove(index)}
+          >
+            <X size={15} aria-hidden />
+          </button>
+        </div>
+      ))}
+    </div>
+  );
+
+  const galleryButton = (
+    <Button
+      variant="ghost"
+      className="camera-gallery"
+      onClick={() => {
+        if (isFullscreen) stop();
+        onGallery();
+      }}
+      disabled={!active || files.length >= MAX_SCAN_PHOTOS}
+    >
+      <ImagePlus size={17} aria-hidden />
+      {files.length ? "Tambahkan foto dari galeri" : "Pilih foto dari galeri"}
+    </Button>
+  );
+
   return (
-    <div className="live-camera">
+    <div
+      className={`live-camera${isFullscreen ? " camera-fullscreen" : ""}`}
+      role={isFullscreen ? "dialog" : undefined}
+      aria-modal={isFullscreen ? true : undefined}
+      aria-label={isFullscreen ? "Kamera fokus scan label" : undefined}
+    >
       <div className={`camera-viewport camera-state-${state}`}>
         <video
           ref={video}
@@ -183,46 +332,65 @@ export function LiveCamera({
           hidden={state !== "ready"}
           className={facing === "user" ? "camera-mirrored" : ""}
         />
+        {flash && <div className="camera-flash" aria-hidden />}
         {state === "ready" ? (
           <>
-            <div className="camera-live">
-              <span />
-              Kamera aktif · foto {Math.min(
-                files.length + 1,
-                MAX_SCAN_PHOTOS,
-              )}{" "}
-              dari {MAX_SCAN_PHOTOS}
+            <div className="camera-fs-header">
+              <div className="camera-live">
+                <span />
+                {currentStep.title} · {files.length}/{MAX_SCAN_PHOTOS}
+              </div>
+              <div className="camera-toolbar">
+                <Button
+                  variant="ghost"
+                  aria-label="Ganti kamera"
+                  onClick={() =>
+                    start(facing === "environment" ? "user" : "environment")
+                  }
+                >
+                  <SwitchCamera size={20} />
+                </Button>
+                <Button
+                  variant="ghost"
+                  aria-label="Matikan kamera"
+                  onClick={stop}
+                >
+                  <X size={20} />
+                </Button>
+              </div>
             </div>
-            <div className="camera-guide" aria-hidden />
-            <div className="camera-toolbar">
-              <Button
-                variant="ghost"
-                aria-label="Ganti kamera"
-                onClick={() =>
-                  start(facing === "environment" ? "user" : "environment")
-                }
-              >
-                <SwitchCamera size={20} />
-              </Button>
-              <Button
-                variant="ghost"
-                aria-label="Matikan kamera"
-                onClick={stop}
-              >
-                <X size={20} />
-              </Button>
+            <div className="camera-step-pills" role="tablist" aria-label="Tahap foto kemasan">
+              {CAPTURE_STEPS.map((step, idx) => {
+                const done = idx < files.length && idx < 3;
+                const current = idx === stepIndex;
+                return (
+                  <button
+                    key={step.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={current}
+                    className={`camera-step-pill${current ? " is-active" : ""}${done ? " is-done" : ""}`}
+                    onClick={() => setManualStep(idx)}
+                  >
+                    {done && <Check size={12} aria-hidden />}
+                    {step.shortLabel}
+                  </button>
+                );
+              })}
             </div>
-            <p className="camera-guidance">
-              Isi bingkai dengan teks label. Hindari pantulan.
-            </p>
+            <div
+              className={`camera-guide camera-guide-${currentStep.frame}`}
+              aria-hidden
+            />
+            <p className="camera-guidance">{currentStep.instruction}</p>
           </>
         ) : (
           <div className="camera-idle">
             <ScanLine size={42} strokeWidth={1.2} aria-hidden />
             <h3>Foto langsung dari kamera.</h3>
             <p>
-              Foto bagian depan, komposisi, dan tabel gizi. Tambahkan sudut lain
-              jika ada teks yang terpotong.
+              Kamera akan membuka mode fokus layar penuh dan memandu tiap sisi:
+              depan kemasan, tabel gizi, lalu komposisi.
             </p>
             <Button
               onClick={() => (state === "requesting" ? stop() : start())}
@@ -233,87 +401,64 @@ export function LiveCamera({
           </div>
         )}
       </div>
-      {state === "ready" && (
-        <div className="camera-capture-row">
-          <p>
-            {files.length >= MAX_SCAN_PHOTOS
-              ? `${MAX_SCAN_PHOTOS} foto siap dibaca. Buang satu jika ingin menggantinya.`
-              : files.length
-                ? "Sudah lengkap? Baca sekarang, atau tambahkan sisi lainnya."
-                : "Pastikan tulisan label terlihat jelas."}
-          </p>
-          <button
-            type="button"
-            ref={shutter}
-            className="camera-shutter"
-            aria-label="Ambil foto label"
-            disabled={files.length >= MAX_SCAN_PHOTOS || capturing || !active}
-            onClick={capture}
-          >
-            <Camera size={25} aria-hidden />
-          </button>
-          <span>
-            {files.length}/{MAX_SCAN_PHOTOS} foto
-          </span>
-        </div>
-      )}
-      {error && (
-        <p role="alert" className="camera-error">
-          {error}
-        </p>
-      )}
-      {files.length > 0 && (
-        <div
-          className="camera-selection-summary"
-          role="status"
-          aria-label="Pilihan foto"
-        >
-          <strong>
-            {files.length} dari {MAX_SCAN_PHOTOS} foto dipilih
-          </strong>
-          <p>
-            {files.length >= MAX_SCAN_PHOTOS
-              ? "Batas tercapai. Buang foto yang ingin diganti."
-              : "Bisa dibaca sekarang. Tambahkan sisi lain jika perlu."}
-          </p>
-        </div>
-      )}
-      {previews.length > 0 && (
-        <div className="camera-selections" aria-label="Foto yang akan dibaca">
-          {previews.map((url, index) => (
-            <div key={url}>
-              <PhotoInspector
-                url={url}
-                index={index}
-                alt={`Foto pilihan ${index + 1}`}
-                onInspect={stop}
-              />
-              <button
-                type="button"
-                className="camera-remove"
-                aria-label={`Buang foto ${index + 1}`}
-                disabled={!active}
-                onClick={() => onRemove(index)}
-              >
-                <X size={15} aria-hidden />
-              </button>
+
+      {isFullscreen ? (
+        <div className="camera-fs-dock">
+          {selectionSummary}
+          {thumbnailStrip}
+          <div className="camera-capture-row">
+            <div className="camera-dock-side">{galleryButton}</div>
+            <button
+              type="button"
+              ref={shutter}
+              className="camera-shutter"
+              aria-label="Ambil foto label"
+              disabled={files.length >= MAX_SCAN_PHOTOS || capturing || !active}
+              onClick={capture}
+            >
+              <Camera size={25} aria-hidden />
+            </button>
+            <div className="camera-dock-side camera-dock-right">
+              {files.length > 0 && onAnalyze ? (
+                <Button
+                  type="button"
+                  className="camera-fs-submit"
+                  onClick={() => {
+                    stop();
+                    onAnalyze();
+                  }}
+                >
+                  Baca foto label
+                </Button>
+              ) : (
+                <span className="camera-dock-count">
+                  {files.length}/{MAX_SCAN_PHOTOS} foto
+                </span>
+              )}
             </div>
-          ))}
+          </div>
+          {error && (
+            <p role="alert" className="camera-error">
+              {error}
+            </p>
+          )}
         </div>
+      ) : (
+        <>
+          {error && (
+            <p role="alert" className="camera-error">
+              {error}
+            </p>
+          )}
+          {selectionSummary}
+          {thumbnailStrip}
+          <p className="camera-privacy">
+            Pratinjau tetap di perangkat. Foto dikirim setelah Anda memilih Baca
+            foto label.
+          </p>
+          {galleryButton}
+        </>
       )}
-      <p className="camera-privacy">
-        Pratinjau tetap di perangkat. Foto dikirim setelah Anda memilih Baca
-        foto label.
-      </p>
-      <Button
-        variant="ghost"
-        className="camera-gallery"
-        onClick={onGallery}
-        disabled={!active || files.length >= MAX_SCAN_PHOTOS}
-      >
-        <ImagePlus size={17} aria-hidden />
-        {files.length ? "Tambahkan foto dari galeri" : "Pilih foto dari galeri"}
-      </Button>
     </div>
   );
 }
