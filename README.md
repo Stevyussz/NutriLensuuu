@@ -4,9 +4,11 @@ Aplikasi web untuk **membongkar label kemasan makanan** langsung dari foto. Arah
 
 Tema: **Kesehatan** · Kategori: Web/Mobile Apps (PWA, bisa dipasang di HP).
 
+**Demo online langsung (siap coba di browser/HP):** <https://nutri-lens-eight-zeta.vercel.app>
+
 ## Panduan cepat untuk juri
 
-Bagian ini cukup untuk menjalankan dan mencoba NutriLens dalam ±20 menit (sebagian besar waktunya untuk build pertama).
+Juri dapat langsung mencoba demo online di **<https://nutri-lens-eight-zeta.vercel.app>** (1 klik masuk sebagai tamu, tanpa daftar, database & AI vision sudah aktif), atau menjalankan secara lokal via Docker di bawah ini (±20 menit, sebagian besar untuk build pertama).
 
 ### 1. Siapkan
 
