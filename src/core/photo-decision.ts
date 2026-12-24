@@ -88,6 +88,22 @@ export function photoDecision(review: PhotoReview, health?: HealthProfile) {
                 : `Satu kemasan berisi ${decimal(count!)} sajian. Separuh kemasan memberi ${decimal(packageSugar / 2)} g gula; jumlah yang dimakan menentukan totalnya.`;
   // Patokan WHO: 50 g gula kira-kira 12 sendok teh rata. Cuma buat bayangin beratnya, bukan takaran gula tambahan.
   const spoons = displaySugar === null ? null : (displaySugar * 12) / 50;
+  const teaspoonsLabel =
+    needsVision || displaySugar === null
+      ? null
+      : displaySugar === 0
+        ? "0 sendok teh"
+        : spoons! < 1
+          ? "< 1 sendok teh"
+          : `≈ ${decimal(Math.round(spoons! * 2) / 2)} sendok teh`;
+  const displaySugarPercent =
+    displaySugar === null || !health
+      ? null
+      : Math.round((displaySugar / health.dailySugarLimitGrams) * 100);
+  const displaySodiumPercent =
+    displaySodium === null || !health
+      ? null
+      : Math.round((displaySodium / health.dailySodiumLimitMg) * 100);
   const meaning =
     needsVision || displaySugar === null
       ? null
@@ -101,13 +117,35 @@ export function photoDecision(review: PhotoReview, health?: HealthProfile) {
       ? "Jumlah sajian per kemasan belum diketahui."
       : `${decimal(count)} sajian dalam satu kemasan${review.evidence.servingText ? ` · ${review.evidence.servingText} per sajian` : ""}.`;
   const ingredientInsights = photoIngredientInsights(review);
+  const factor = count ?? 1;
+  const quickFacts: string[] = [];
+  if (n.caloriesKcal !== null)
+    quickFacts.push(`${decimal(n.caloriesKcal * factor)} kkal`);
+  if (n.proteinGrams !== null)
+    quickFacts.push(`${decimal(n.proteinGrams * factor)} g protein`);
+  if (n.saturatedFatGrams !== null)
+    quickFacts.push(`${decimal(n.saturatedFatGrams * factor)} g lemak jenuh`);
+  if (n.fiberGrams !== null)
+    quickFacts.push(`${decimal(n.fiberGrams * factor)} g serat`);
+  if (ingredientInsights.compositionMetrics) {
+    const nova = ingredientInsights.compositionMetrics.novaGroup;
+    quickFacts.push(
+      nova === 4
+        ? "NOVA 4 · Ultra-proses"
+        : nova === 3
+          ? "NOVA 3 · Olahan"
+          : nova === 2
+            ? "NOVA 2 · Bahan kuliner"
+            : "NOVA 1 · Minimal olahan",
+    );
+  }
   const otherNutrition = [
     n.saturatedFatGrams === null
       ? null
-      : `${decimal(n.saturatedFatGrams * (count ?? 1))} g lemak jenuh`,
+      : `${decimal(n.saturatedFatGrams * factor)} g lemak jenuh`,
     n.caloriesKcal === null
       ? null
-      : `${decimal(n.caloriesKcal * (count ?? 1))} kkal`,
+      : `${decimal(n.caloriesKcal * factor)} kkal`,
   ].filter(Boolean);
   const takeaway =
     displaySugar === null || needsVision
@@ -127,9 +165,13 @@ export function photoDecision(review: PhotoReview, health?: HealthProfile) {
     title,
     action,
     meaning,
+    teaspoonsLabel,
     portionNote,
+    quickFacts,
     sugarPercent,
     sodiumPercent,
+    displaySugarPercent,
+    displaySodiumPercent,
     allergyMatches,
     sugarConflict,
     needsVision,

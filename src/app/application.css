@@ -2547,6 +2547,191 @@ body:has(:is(.dashboard-main, .auth-page, .system-state)) {
     border-radius: 8px;
     font-size: 12px;
   }
+
+  /* Peningkatan kartu hasil foto: sendok teh, chip gizi, bedah komposisi & pembanding minimarket */
+  & .quick-number-sub {
+    margin: 2px 0 4px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #6b465d;
+  }
+  & .quick-facts-row {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 10px 0 14px;
+    padding: 0;
+  }
+  & .fact-chip {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #f2e5ee;
+    color: #491d36;
+    border: 1px solid #dfd0db;
+  }
+  & .fact-chip-warn {
+    background: #fdecec;
+    color: #8c1d32;
+    border-color: #f3c4ce;
+  }
+  & .composition-dissect-card {
+    margin: 14px 0;
+    padding: 14px 15px;
+    border-radius: 12px;
+    background: #fbf6f9;
+    border: 1px solid #e2d3dd;
+  }
+  & .composition-dissect-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: 14px;
+    color: #352331;
+  }
+  & .link-inline {
+    background: transparent;
+    border: 0;
+    padding: 0;
+    color: #571838;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  & .composition-sugar-pos {
+    margin: 0 0 10px;
+    padding: 9px 11px;
+    border-radius: 8px;
+    background: #f9f6d2;
+    border-left: 3px solid #6b2247;
+    color: #2f1022;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.45;
+  }
+  & .composition-chips {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+  }
+  & .comp-chip {
+    font-size: 12px;
+    padding: 4px 9px;
+    border-radius: 8px;
+    background: #fffefd;
+    border: 1px solid #ddced8;
+    color: #352331;
+  }
+  & .comp-chip .comp-rank {
+    font-weight: 700;
+    color: #705c6b;
+  }
+  & .comp-chip-sugar {
+    background: #eff28f;
+    border-color: #491d36;
+    color: #2f1022;
+    font-weight: 700;
+  }
+  & .comp-chip-additive {
+    background: #faedf2;
+    border-color: #d7b2c2;
+    color: #5a1d39;
+  }
+  & .composition-flags {
+    list-style: none;
+    margin: 10px 0 0;
+    padding: 10px 0 0;
+    border-top: 1px dashed #dfced9;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: #493242;
+  }
+  & .alternatives-preview {
+    margin: 14px 0;
+    padding: 14px 15px;
+    border-radius: 12px;
+    background: #f2faf5;
+    border: 1px solid #bde0cb;
+  }
+  & .alternatives-preview-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+    color: #194d32;
+    font-size: 14px;
+  }
+  & .alternatives-preview-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  & .alt-preview-item {
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #ffffff;
+    border: 1px solid #d4eadc;
+  }
+  & .alt-preview-item p {
+    margin: 4px 0 0;
+    font-size: 13px;
+    line-height: 1.45;
+    color: #352331;
+  }
+  & .alt-preview-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 13.5px;
+    color: #251320;
+  }
+  & .alt-badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  & .alt-badge-verified {
+    background: #d8f3e3;
+    color: #14532d;
+  }
+  & .alt-badge-ai {
+    background: #f3e8ff;
+    color: #5b21b6;
+  }
+  & .ai-alternatives-block {
+    margin: 16px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  & .ai-alternatives-label {
+    margin: 0;
+    font-size: 13px;
+    color: #493242;
+  }
+  & .alternative-row-ai {
+    border-left: 3px solid #7c3aed;
+  }
 }
 @keyframes meter-fill {
   from {

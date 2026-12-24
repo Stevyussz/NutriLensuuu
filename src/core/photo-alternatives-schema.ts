@@ -25,6 +25,19 @@ export const alternativeSchema = z
   })
   .strict();
 export type PhotoAlternative = z.infer<typeof alternativeSchema>;
+/** Saran pembanding berbasis AI saat katalog komunitas belum punya cukup data. Selalu diberi label estimasi/cek label. */
+export const aiAlternativeSuggestionSchema = z
+  .object({
+    name: z.string().min(1).max(180),
+    brand: z.string().max(100),
+    estimatedSugarRange: z.string().min(1).max(100),
+    whyBetter: z.string().min(1).max(260),
+    whatToCheck: z.string().min(1).max(260),
+  })
+  .strict();
+export type AiAlternativeSuggestion = z.infer<
+  typeof aiAlternativeSuggestionSchema
+>;
 export const photoAlternativesSchema = z
   .object({
     status: z.enum(["FOUND", "NO_MATCH", "NEED_LABEL", "ALLERGY_ALERT"]),
@@ -35,6 +48,7 @@ export const photoAlternativesSchema = z
       .object({ size: z.number().positive(), unit: z.enum(["g", "ml"]) })
       .nullable(),
     candidates: z.array(alternativeSchema).max(3),
+    aiSuggestions: z.array(aiAlternativeSuggestionSchema).max(3).optional(),
     warnings: z.array(z.string()).max(6),
     lessons: z.array(z.object({ title: z.string(), text: z.string() })).max(3),
   })

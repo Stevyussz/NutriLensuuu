@@ -30,27 +30,78 @@ export function usePhotoAlternatives(review: PhotoReview) {
       }),
   });
 }
-/** Satu baris ajakan di ringkasan, misal "Ada 3 pilihan lebih rendah gula". */
+/** Ringkasan pembanding langsung di kartu utama — tampilkan data katalog dan/atau saran minimarket AI secara jelas. */
 export function AlternativesHint({
   data,
+  isPending,
   onOpen,
 }: {
   data?: PhotoAlternatives;
+  isPending?: boolean;
   onOpen: () => void;
 }) {
-  if (!data || !["FOUND", "ALLERGY_ALERT"].includes(data.status)) return null;
+  if (isPending) {
+    return (
+      <div className="alternatives-hint alternatives-hint-loading" role="status">
+        <p>Mencari produk pembanding yang lebih rendah gula…</p>
+      </div>
+    );
+  }
+  if (!data) return null;
+  const aiList = data.aiSuggestions ?? [];
+  if (data.status === "ALLERGY_ALERT") {
+    return (
+      <div className="alternatives-hint">
+        <p>{data.title}</p>
+        <Button variant="ghost" onClick={onOpen}>
+          Lihat hal yang perlu dihindari
+        </Button>
+      </div>
+    );
+  }
+  if (!data.candidates.length && !aiList.length) return null;
   return (
-    <div className="alternatives-hint">
-      <p>
-        {data.status === "FOUND"
-          ? `Untuk gula lebih sedikit, pertimbangkan ${data.candidates[0].name}.`
-          : data.title}
-      </p>
-      <Button variant="ghost" onClick={onOpen}>
-        {data.status === "FOUND"
-          ? `Lihat ${data.candidates.length} pilihan pembanding`
-          : "Lihat hal yang perlu dihindari"}
-      </Button>
+    <div className="alternatives-preview" aria-label="Ringkasan produk pembanding">
+      <div className="alternatives-preview-head">
+        <strong>
+          {data.candidates.length
+            ? `Pilihan lebih rendah gula (${data.candidates.length} data katalog)`
+            : `Alternatif lebih rendah gula di minimarket`}
+        </strong>
+        <Button variant="ghost" onClick={onOpen}>
+          Lihat detail →
+        </Button>
+      </div>
+      <ul className="alternatives-preview-list">
+        {data.candidates.slice(0, 2).map((p) => (
+          <li key={p.id} className="alt-preview-item">
+            <div className="alt-preview-title">
+              <strong>{p.brand ? `${p.brand} · ${p.name}` : p.name}</strong>
+              <span className="alt-badge alt-badge-verified">
+                −{decimal(p.reductionPercent)}% gula · katalog
+              </span>
+            </div>
+            <p>
+              {decimal(p.sugarGrams)} g gula dibanding{" "}
+              {decimal(p.originalSugarGrams)} g pada {decimal(p.comparisonSize)}{" "}
+              {p.unit}.
+            </p>
+          </li>
+        ))}
+        {aiList.slice(0, data.candidates.length ? 2 : 3).map((s, idx) => (
+          <li key={`${s.brand}-${s.name}-${idx}`} className="alt-preview-item">
+            <div className="alt-preview-title">
+              <strong>{s.brand ? `${s.brand} · ${s.name}` : s.name}</strong>
+              <span className="alt-badge alt-badge-ai">
+                Saran AI · cek label di rak
+              </span>
+            </div>
+            <p>
+              <strong>{s.estimatedSugarRange}</strong> — {s.whyBetter}
+            </p>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -268,6 +319,32 @@ export function AlternativesPanel({
             <Candidate key={p.id} candidate={p} historyId={historyId} />
           ))}
         </details>
+      )}
+      {(data.aiSuggestions?.length ?? 0) > 0 && (
+        <div className="ai-alternatives-block">
+          <p className="ai-alternatives-label">
+            <span className="alt-badge alt-badge-ai">
+              Saran AI · Cocokkan label di rak
+            </span>{" "}
+            Alternatif sejenis yang umum tersedia di minimarket Indonesia:
+          </p>
+          {data.aiSuggestions!.map((s, idx) => (
+            <article
+              key={`${s.brand}-${s.name}-${idx}`}
+              className="alternative-row alternative-row-ai"
+            >
+              <h3>{s.name}</h3>
+              <p className="muted">
+                {s.brand || "Produk pasar Indonesia"} · estimasi{" "}
+                <strong>{s.estimatedSugarRange}</strong>
+              </p>
+              <p>{s.whyBetter}</p>
+              <p className="muted">
+                <strong>Cek di kemasan:</strong> {s.whatToCheck}
+              </p>
+            </article>
+          ))}
+        </div>
       )}
       <Button variant="secondary" onClick={onScan}>
         Scan label pembanding di rak

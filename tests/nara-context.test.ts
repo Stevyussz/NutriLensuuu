@@ -290,3 +290,24 @@ test("photoIngredientInsights computes positional sugar-splitting and NOVA heuri
   assert.ok(unbalanced.compositionMetrics);
   assert.ok(unbalanced.compositionMetrics.orderedIngredients.length >= 3);
 });
+
+test("bilingual Komposisi + Ingredients labels never double-count Gula and Sugar as splitting", () => {
+  const kopiAbc = photoIngredientInsights({
+    ...base,
+    name: "Kopi Susu Kekinian",
+    brand: "ABC",
+    ingredientsText:
+      "Komposisi : Air, Gula, Krimer Minuman (mengandung susu), Kopi Instan (1.168 %), Kakao Bubuk, Susu Bubuk Skim (0.255 %), Penstabil Nabati, Perisa Sintetik kopi, Perisa Sintetik Cokelat Ingredients : Water, Sugar, Non Dairy Creamer (contain milk), Instant Coffee (1.168 %), Cocoa Powder, Skim Milk Powder (0.255 %), Vegetable Stabilizer, Synthetic Coffee Flavor, Synthetic Chocolate Flavor",
+  });
+  assert.ok(kopiAbc.compositionMetrics);
+  assert.equal(
+    kopiAbc.compositionMetrics.splitting.isSugarSplittingDetected,
+    false,
+  );
+  assert.equal(kopiAbc.compositionMetrics.splitting.sugarCount, 1);
+  assert.match(kopiAbc.sugarPositionNote ?? "", /urutan #2.*Air/i);
+  assert.match(kopiAbc.sugarPositionNote ?? "", /Kopi Instan/i);
+  assert.ok(kopiAbc.flags.some((f) => /Krimer/i.test(f.label)));
+  assert.ok(kopiAbc.flags.some((f) => /Perisa sintetik/i.test(f.label)));
+  assert.ok(kopiAbc.flags.some((f) => /susu/i.test(f.label)));
+});

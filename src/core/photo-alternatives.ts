@@ -1,10 +1,14 @@
 import type { Db, ObjectId } from "mongodb";
+import { Type, type Schema } from "@google/genai";
 import { catalogueSchema, type CatalogueProduct } from "./db/catalogue";
 import type { HealthProfile } from "./db/collections";
 import { photoReviewSchema, type PhotoReview } from "./ai/vision-contract";
-import { photoDecision } from "./photo-decision";
+import { aiAvailable, generateStructuredJson } from "./ai/provider";
+import { photoDecision, photoDisplayName } from "./photo-decision";
 import {
+  aiAlternativeSuggestionSchema,
   photoAlternativesSchema,
+  type AiAlternativeSuggestion,
   type PhotoAlternative,
   type PhotoAlternatives,
 } from "./photo-alternatives-schema";
@@ -506,9 +510,110 @@ async function discover(tag: string): Promise<CatalogueProduct[]> {
     pending.delete(tag);
   }
 }
+const aiSuggestionsSchema: Schema = {
+  type: Type.OBJECT,
+  required: ["suggestions"],
+  properties: {
+    suggestions: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        required: [
+          "name",
+          "brand",
+          "estimatedSugarRange",
+          "whyBetter",
+          "whatToCheck",
+        ],
+        properties: {
+          name: { type: Type.STRING },
+          brand: { type: Type.STRING },
+          estimatedSugarRange: { type: Type.STRING },
+          whyBetter: { type: Type.STRING },
+          whatToCheck: { type: Type.STRING },
+        },
+      },
+    },
+  },
+};
+
 /**
- * Gabungan semua sumber pembanding: katalog lokal di Mongo + Open Food Facts + foto yang pernah discan user.
- * Kalau keluarga produknya ga jelas, gula belum kebaca, atau ada konflik alergi, ga usah nyari sama sekali.
+ * Saat katalog lokal belum punya cukup pembanding (mis. produk minimarket Indonesia yang belum lengkap di Open Food Facts),
+ * minta AI menyarankan 3 produk nyata yang mudah dicari di minimarket Indonesia (Alfamart/Indomaret) dengan gula lebih rendah.
+ * Hasil ini SELALU ditandai sebagai "Saran AI · Cocokkan label di rak", bukan angka katalog terverifikasi.
+ */
+async function suggestMinimarketAlternatives(
+  review: PhotoReview,
+  health: HealthProfile,
+  comparison: { size: number; unit: "g" | "ml" } | null,
+): Promise<AiAlternativeSuggestion[]> {
+  if (!aiAvailable()) return [];
+  const sugar = review.nutrition.sugarGrams;
+  if (sugar === null || sugar <= 0) return [];
+  const displayName = photoDisplayName(review);
+  const packSugar =
+    review.servingsPerContainer !== null
+      ? sugar * review.servingsPerContainer
+      : sugar;
+  const sizeLabel = comparison
+    ? `${decimal(comparison.size)} ${comparison.unit}`
+    : review.evidence.servingText || "1 kemasan";
+  const allergiesNote = health.allergies.length
+    ? `PENTING: pengguna alergi terhadap ${health.allergies.join(", ")}; JANGAN sarankan produk yang mengandung alergen tersebut.`
+    : "Tidak ada alergi tercatat.";
+  const conditionsNote = health.conditions.length
+    ? `Kondisi kesehatan profil: ${health.conditions.join(", ")}.`
+    : "";
+  try {
+    const raw = await generateStructuredJson(
+      `Pengguna baru memindai produk pasar Indonesia: "${displayName}" (kategori: ${review.category}, ukuran: ${sizeLabel}, gula: ${decimal(packSugar)} g, natrium: ${review.nutrition.sodiumMg ?? "tidak diketahui"} mg). ` +
+        `${allergiesNote} ${conditionsNote} ` +
+        `Berikan TEPAT 3 produk pengganti NYATA yang mudah dibeli di Alfamart/Indomaret dalam BENTUK & KATEGORI SAMA persis (jika produk asal minuman siap minum botol/kaleng ml, wajib sarankan minuman siap minum botol/kaleng ml juga — JANGAN bubuk/sachet!). ` +
+        `Prioritaskan produk dengan gula jauh lebih rendah dari ${decimal(packSugar)} g (termasuk opsi 0 g / unsweetened / less sugar). Jangan sarankan varian yang sama dengan produk asal. ` +
+        `Format tiap field singkat padat (maks 180 karakter per kalimat): ` +
+        `- estimatedSugarRange: kisaran gula singkat (contoh "0 g gula · tanpa gula tambahan" atau "±4–6 g gula / botol · cek label") ` +
+        `- whyBetter: 1 kalimat tegas kenapa lebih baik (mis. tanpa krimer nabati / hemat >50% gula) ` +
+        `- whatToCheck: 1 tips singkat yang dicek di rak (mis. pilih tulisan Unsweetened/Less Sugar, cek alergen susu).`,
+      aiSuggestionsSchema,
+      [],
+      12000,
+    );
+    const parsed = raw as { suggestions?: unknown[] };
+    if (!Array.isArray(parsed?.suggestions)) return [];
+    const out: AiAlternativeSuggestion[] = [];
+    for (const item of parsed.suggestions.slice(0, 3)) {
+      if (!item || typeof item !== "object") continue;
+      const obj = item as Record<string, unknown>;
+      const normalized = {
+        name: String(obj.name ?? "").trim().slice(0, 180),
+        brand: String(obj.brand ?? "").trim().slice(0, 100),
+        estimatedSugarRange: String(obj.estimatedSugarRange ?? "")
+          .trim()
+          .slice(0, 100),
+        whyBetter: String(obj.whyBetter ?? "").trim().slice(0, 260),
+        whatToCheck: String(obj.whatToCheck ?? "").trim().slice(0, 260),
+      };
+      const check = aiAlternativeSuggestionSchema.safeParse(normalized);
+      if (!check.success) continue;
+      if (
+        health.allergies.length &&
+        allergyConflict(
+          `${check.data.name} ${check.data.brand} ${check.data.whyBetter}`,
+          health.allergies,
+        )
+      )
+        continue;
+      out.push(check.data);
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Gabungan semua sumber pembanding: katalog lokal di Mongo + Open Food Facts + foto yang pernah discan user
+ * + saran pembanding minimarket AI (dilabeli eksplisit) bila katalog komunitas belum mencukupi.
  */
 export async function findPhotoAlternatives(
   db: Db,
@@ -519,12 +624,35 @@ export async function findPhotoAlternatives(
   const comp = photoComparison(review);
   const family = comp ? productFamily(review.name, comp.unit) : null;
   if (
-    !family ||
     photoDecision(review, health).needsVision ||
     review.nutrition.sugarGrams === null ||
     allergyConflict(review.ingredientsText, health.allergies)
   )
     return rankAlternatives(review, health, []);
+  if (!family) {
+    const base = rankAlternatives(review, health, []);
+    if (review.name.trim() && review.nutrition.sugarGrams > 0) {
+      const aiSuggestions = await suggestMinimarketAlternatives(
+        review,
+        health,
+        comp,
+      );
+      if (aiSuggestions.length) {
+        return photoAlternativesSchema.parse({
+          ...base,
+          status: "NO_MATCH",
+          title: "Belum ada pembanding di katalog, ini saran alternatif di rak.",
+          action:
+            "Produk di bawah adalah saran AI yang umum dijual di minimarket Indonesia. Selalu cocokkan tabel gizi & komposisi langsung di kemasan sebelum membeli.",
+          aiSuggestions,
+          warnings: [
+            "Saran alternatif AI bukan data katalog terverifikasi; cocokkan lagi gram gula dan alergen di kemasan asli.",
+          ],
+        });
+      }
+    }
+    return base;
+  }
   const [local, live] = await Promise.allSettled([
     db
       .collection("product_catalogue")
@@ -591,14 +719,35 @@ export async function findPhotoAlternatives(
   );
   for (const p of result.candidates)
     if (liveCodes.has(p.id)) p.sourceKind = "LIVE_CATALOGUE";
-  if (live.status === "rejected")
+
+  // Jika katalog komunitas belum punya cukup pembanding (< 2), lengkapi dengan saran produk minimarket Indonesia dari AI.
+  if (
+    result.candidates.length < 2 &&
+    !["NEED_LABEL", "ALLERGY_ALERT"].includes(result.status) &&
+    review.nutrition.sugarGrams > 0
+  ) {
+    const aiSuggestions = await suggestMinimarketAlternatives(
+      review,
+      health,
+      comp,
+    );
+    if (aiSuggestions.length) {
+      result.aiSuggestions = aiSuggestions;
+      if (!result.candidates.length) {
+        result.title = "Rekomendasi alternatif lebih rendah gula di minimarket.";
+        result.action = `Katalog komunitas belum memuat pembanding ${family.id} dengan data gula lebih rendah. Berikut ${aiSuggestions.length} alternatif sejenis yang bisa kamu cek langsung di rak (cocokkan kembali label gizinya).`;
+      }
+    }
+  }
+
+  if (live.status === "rejected" && !result.aiSuggestions?.length)
     result.warnings.push(
       "Katalog internet belum tersedia. Pembanding yang tampil memakai data tersimpan yang memenuhi syarat; periksa sumber dan tanggalnya.",
     );
   result.warnings.push(
-    "Data katalog komunitas bukan verifikasi formula atau stok di toko. Cocokkan lagi label produk yang akan dibeli.",
+    "Data katalog komunitas dan saran AI bukan verifikasi formula atau stok di toko. Cocokkan lagi label produk yang akan dibeli.",
   );
-  return result;
+  return photoAlternativesSchema.parse(result);
 }
 
 /** Jadiin hasil scan user yang lain sebagai pembanding, asal satuannya sama dan angkanya dari vision/dikoreksi user. */

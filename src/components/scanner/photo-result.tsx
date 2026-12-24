@@ -106,7 +106,22 @@ export function PhotoResult({
                     ? "Belum pasti"
                     : `${decimal(decision.displaySugar)} g`}
                 </dd>
-                <LimitMeter percent={decision.sugarPercent} />
+                {(decision.teaspoonsLabel ||
+                  decision.displaySugarPercent !== null) && (
+                  <p className="quick-number-sub">
+                    {[
+                      decision.teaspoonsLabel,
+                      decision.displaySugarPercent !== null
+                        ? `${decision.displaySugarPercent}% batas harian`
+                        : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                )}
+                <LimitMeter
+                  percent={decision.displaySugarPercent ?? decision.sugarPercent}
+                />
               </div>
               <div>
                 <dt>Natrium / {decision.amountBasis}</dt>
@@ -115,16 +130,97 @@ export function PhotoResult({
                     ? "Belum pasti"
                     : `${decimal(decision.displaySodium)} mg`}
                 </dd>
-                <LimitMeter percent={decision.sodiumPercent} />
+                {decision.displaySodiumPercent !== null && (
+                  <p className="quick-number-sub">
+                    {decision.displaySodiumPercent}% batas harian
+                  </p>
+                )}
+                <LimitMeter
+                  percent={
+                    decision.displaySodiumPercent ?? decision.sodiumPercent
+                  }
+                />
               </div>
             </dl>
             <p className="photo-pack">{decision.portionNote}</p>
-            {/* Urutan sengaja: angka -> temuan gula -> tombol aksi dulu,
-                baru penjelasan & disclaimer di bawah (dilipat). Biar orang yang
-                lagi berdiri di depan rak langsung dapet intinya. */}
+            {decision.quickFacts.length > 0 && (
+              <ul className="quick-facts-row" aria-label="Ringkasan gizi & pengolahan">
+                {decision.quickFacts.map((fact) => (
+                  <li
+                    key={fact}
+                    className={
+                      fact.startsWith("NOVA 4") ? "fact-chip fact-chip-warn" : "fact-chip"
+                    }
+                  >
+                    {fact}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {/* Urutan sengaja: angka -> temuan gula & bedah komposisi -> pembanding -> tombol aksi.
+                Biar orang yang lagi berdiri di depan rak langsung dapet intinya dalam 3 detik. */}
             <SugarSplitHighlight
               splitting={compositionMetrics?.splitting}
               onOpen={() => onDetail("sugar")}
+            />
+            {compositionMetrics && (
+              <div className="composition-dissect-card">
+                <div className="composition-dissect-head">
+                  <strong>Bedah komposisi & posisi gula</strong>
+                  <button
+                    type="button"
+                    className="link-inline"
+                    onClick={() => onDetail("ingredients")}
+                  >
+                    Lihat semua ({compositionMetrics.orderedIngredients.length}) →
+                  </button>
+                </div>
+                {decision.ingredientInsights.sugarPositionNote &&
+                  !compositionMetrics.splitting.isSugarSplittingDetected && (
+                    <p className="composition-sugar-pos">
+                      {decision.ingredientInsights.sugarPositionNote}
+                    </p>
+                  )}
+                <ol
+                  className="composition-chips"
+                  aria-label="Urutan bahan utama pada label"
+                >
+                  {compositionMetrics.orderedIngredients
+                    .slice(0, 8)
+                    .map((item, idx) => (
+                      <li
+                        key={`${idx}-${item.rawName}`}
+                        className={
+                          item.functionalCategory === "HIDDEN_SUGAR"
+                            ? "comp-chip comp-chip-sugar"
+                            : item.functionalCategory === "ARTIFICIAL_SWEETENER" ||
+                                /krimer|perisa|penstabil|pewarna|pengemulsi/i.test(
+                                  item.rawName,
+                                )
+                              ? "comp-chip comp-chip-additive"
+                              : "comp-chip"
+                        }
+                      >
+                        <span className="comp-rank">#{idx + 1}</span>{" "}
+                        {item.rawName}
+                      </li>
+                    ))}
+                </ol>
+                {decision.ingredientInsights.flags.length > 0 && (
+                  <ul className="composition-flags">
+                    {decision.ingredientInsights.flags.map((flag) => (
+                      <li key={flag.label} className={`comp-flag comp-flag-${flag.tone}`}>
+                        <strong>{flag.label}:</strong> {flag.detail}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+            <AlternativesHint
+              data={alternatives.data}
+              isPending={alternatives.isPending}
+              onOpen={() => onDetail("swaps")}
             />
             <div className="photo-result-actions">
               <Button onClick={onNew}>
@@ -140,10 +236,6 @@ export function PhotoResult({
                 Koreksi angka bila perlu
               </Button>
             </div>
-            <AlternativesHint
-              data={alternatives.data}
-              onOpen={() => onDetail("swaps")}
-            />
             <NaraBrief review={review} fallback={decision.takeaway} />
             <details className="photo-profile-context">
               <summary>Gulanya berasal dari apa?</summary>
