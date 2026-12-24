@@ -47,6 +47,72 @@ export function jsonContract(schema: Schema): Record<string, unknown> {
   return converted;
 }
 
+/** Normalisasi URL 9Router: otomatis lengkapi /v1 dan naikkan http->https untuk domain publik tanpa port. */
+export function normalizeRouterEndpoint(
+  raw: string,
+  hasSocket = false,
+): string {
+  const base = new URL(raw.trim());
+  if (
+    !["http:", "https:"].includes(base.protocol) ||
+    base.username ||
+    base.password
+  )
+    throw new Error("Invalid router endpoint");
+  const isLocal =
+    /^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/i.test(
+      base.hostname,
+    );
+  if (!hasSocket && base.protocol === "http:" && !base.port && !isLocal) {
+    base.protocol = "https:";
+  }
+  if (base.pathname === "" || base.pathname === "/") {
+    base.pathname = "/v1";
+  }
+  return `${base.href.replace(/\/$/, "")}/chat/completions`;
+}
+
+/** Ekstrak objek JSON murni walaupun gateway menyertakan kalimat pengantar atau pagar markdown ```json. */
+export function parseRouterJsonContent(raw: string): unknown {
+  const trimmed = raw
+    .trim()
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/, "")
+    .trim();
+  try {
+    return JSON.parse(trimmed);
+  } catch {
+    const fenced = raw.match(/```(?:json)?\s*([\s\S]*?)```/i);
+    if (fenced?.[1]) {
+      return JSON.parse(fenced[1].trim());
+    }
+    const start = raw.indexOf("{");
+    const end = raw.lastIndexOf("}");
+    if (start >= 0 && end > start) {
+      return JSON.parse(raw.slice(start, end + 1));
+    }
+    throw new Error("Router returned malformed JSON content");
+  }
+}
+
+function reassembleSseContent(sseText: string): string {
+  let combined = "";
+  for (const line of sseText.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed.startsWith("data:")) continue;
+    const data = trimmed.slice(5).trim();
+    if (!data || data === "[DONE]") continue;
+    try {
+      const chunk = JSON.parse(data);
+      const delta = chunk.choices?.[0]?.delta?.content;
+      if (typeof delta === "string") combined += delta;
+    } catch {
+      // Abaikan baris komentar/keepalive SSE yang bukan JSON.
+    }
+  }
+  return combined;
+}
+
 /**
  * Satu-satunya pintu buat manggil AI (Gemini atau gateway kompatibel OpenAI).
  * Cuma jalan di server. Error asli, API key, dan respons mentah ga pernah dikirim ke browser.
@@ -58,14 +124,11 @@ export async function generateStructuredJson(
   timeoutMs = 45000,
 ): Promise<unknown> {
   if (usesRouter()) {
-    const base = new URL(process.env.NINE_ROUTER_BASE_URL!);
-    if (
-      !["http:", "https:"].includes(base.protocol) ||
-      base.username ||
-      base.password
-    )
-      throw new Error("Invalid router endpoint");
-    const socketPath = process.env.NINE_ROUTER_SOCKET_PATH;
+    const socketPath = process.env.NINE_ROUTER_SOCKET_PATH?.trim() || "";
+    const endpoint = normalizeRouterEndpoint(
+      process.env.NINE_ROUTER_BASE_URL!,
+      Boolean(socketPath),
+    );
     const routerFetch: (
       url: string,
       options: RequestInit,
@@ -79,62 +142,59 @@ export async function generateStructuredJson(
             timeoutMs,
           )
       : (url, options) => fetch(url, options);
-    const response = await routerFetch(
-      `${base.href.replace(/\/$/, "")}/chat/completions`,
-      {
-        method: "POST",
-        signal: AbortSignal.timeout(timeoutMs),
-        redirect: "error",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${process.env.NINE_ROUTER_API_KEY}`,
-        },
-        body: JSON.stringify({
-          model: process.env.NINE_ROUTER_MODEL || "ag/gemini-3.8-flash-low",
-          stream: false,
-          temperature: 0,
-          max_tokens: 6000,
-          response_format: { type: "json_object" },
-          messages: [
-            {
-              role: "system",
-              content: `Return a JSON object matching this contract. Do not wrap it in markdown. ${JSON.stringify(jsonContract(schema))}`,
-            },
-            {
-              role: "user",
-              content: [
-                { type: "text", text: prompt },
-                ...images.map((image) => ({
-                  type: "image_url",
-                  image_url: {
-                    url: `data:${image.mime};base64,${Buffer.from(image.bytes).toString("base64")}`,
-                    detail: "high",
-                  },
-                })),
-              ],
-            },
-          ],
-        }),
+    const response = await routerFetch(endpoint, {
+      method: "POST",
+      signal: AbortSignal.timeout(timeoutMs),
+      redirect: "error",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${process.env.NINE_ROUTER_API_KEY}`,
       },
-    );
+      body: JSON.stringify({
+        model: process.env.NINE_ROUTER_MODEL || "ag/gemini-3.8-flash-low",
+        stream: false,
+        temperature: 0,
+        max_tokens: 6000,
+        response_format: { type: "json_object" },
+        messages: [
+          {
+            role: "system",
+            content: `Return ONLY a raw JSON object matching this contract with no prose and no markdown fences. ${JSON.stringify(jsonContract(schema))}`,
+          },
+          {
+            role: "user",
+            content: [
+              { type: "text", text: prompt },
+              ...images.map((image) => ({
+                type: "image_url",
+                image_url: {
+                  url: `data:${image.mime};base64,${Buffer.from(image.bytes).toString("base64")}`,
+                  detail: "high",
+                },
+              })),
+            ],
+          },
+        ],
+      }),
+    });
     if (!response.ok)
       throw Object.assign(new Error("Router request failed"), {
         status: response.status,
       });
     const text = await response.text();
     if (text.length > 2000000) throw new Error("Router response too large");
+    if (text.trimStart().startsWith("data:")) {
+      const assembled = reassembleSseContent(text);
+      if (!assembled) throw new Error("Router returned empty SSE stream");
+      return parseRouterJsonContent(assembled);
+    }
     const payload = JSON.parse(text);
     const message = payload.choices?.[0]?.message;
     if (payload.choices?.[0]?.finish_reason === "length")
       throw new Error("Router response truncated");
     if (typeof message?.content !== "string")
       throw new Error("Router returned no JSON content");
-    return JSON.parse(
-      message.content
-        .trim()
-        .replace(/^```(?:json)?\s*/i, "")
-        .replace(/\s*```$/, ""),
-    );
+    return parseRouterJsonContent(message.content);
   }
   const response = await new GoogleGenAI({
     apiKey: process.env.GEMINI_API_KEY,

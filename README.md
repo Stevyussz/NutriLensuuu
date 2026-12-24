@@ -79,7 +79,7 @@ Tes unit tidak butuh database maupun Docker, cukup **Node.js 22**:
 ```sh
 npm ci
 npm run typecheck   # TypeScript strict, hasil yang diharapkan: tanpa error
-npm test            # 86 unit test, hasil yang diharapkan: pass 86, fail 0
+npm test            # 87 unit test, hasil yang diharapkan: pass 87, fail 0
 ```
 
 Tes API dan tes browser butuh aplikasi yang sedang berjalan (langkah 2):
@@ -150,7 +150,7 @@ npm run dev
 | **Scan foto label**                                         | ❌ muncul pesan "Nara belum bisa melihat foto" | ✅                      |
 | Tanya Nara                                                  | jawaban fakta dasar                            | ✅ jawaban kontekstual  |
 
-Kunci Gemini bisa dibuat gratis di Google AI Studio. Isi `GEMINI_API_KEY` dan `GEMINI_MODEL` di `.env`. Sebagai alternatif, endpoint kompatibel OpenAI bisa dipakai lewat `NINE_ROUTER_BASE_URL` + `NINE_ROUTER_API_KEY` (lihat `.env.example`).
+Kunci Gemini bisa dibuat gratis di Google AI Studio. Isi `GEMINI_API_KEY` dan `GEMINI_MODEL` di `.env`. Sebagai alternatif, endpoint kompatibel OpenAI (seperti 9Router ter-hosting di `https://ai.eterverse.my.id/v1`) bisa dipakai lewat `NINE_ROUTER_BASE_URL` + `NINE_ROUTER_API_KEY` (lihat `.env.example`).
 
 ### Variabel lingkungan
 
@@ -210,9 +210,9 @@ Ini model posisi, bukan berat terukur dan bukan bukti kecurangan. Batasan ini di
 
 ### Pilihan pengganti (MongoDB)
 
-1. Filter: kategori sama, ukuran saji sama, harga dari sumber ritel, gula ≤ 75% produk asal, protein ≥ produk asal.
-2. Kemiripan bahan pakai **Jaccard** (`$setIntersection` / `$setUnion`) dengan ambang ≥ 0,35.
-3. `$lookup` membuang kandidat yang **didominasi** kandidat lain (lebih mahal, lebih manis, dan proteinnya lebih sedikit sekaligus).
+1. Filter: kategori sama, dibandingkan adil per 100 g (gula <= 75% produk asal dan protein >= produk asal), dengan harga bersumber ritel atau perkiraan per sajian yang dilabeli eksplisit.
+2. Kemiripan bahan pakai **Jaccard** (`$setIntersection` / `$setUnion`) dengan ambang >= 0,35.
+3. `$lookup` membuang kandidat yang **didominasi** kandidat lain per 100 g (lebih mahal, lebih manis, dan proteinnya lebih sedikit sekaligus).
 4. `$facet` menghitung persentil gula & natrium produk dibanding populasi kategorinya.
 
 ## Keamanan

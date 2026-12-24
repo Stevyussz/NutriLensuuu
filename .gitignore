@@ -8,5 +8,9 @@ test-results/
 playwright-report/
 artifacts/
 /assets/
-# guidebook lomba, bukan bagian dari source code
+# guidebook & berkas presentasi lomba, diunggah terpisah dari source code
 traspac-competition2026.pdf
+NutriLens Pitch Deck Design.pdf
+NutriLens Pitch Deck Design.pptx
+naskah.md
+.vercel

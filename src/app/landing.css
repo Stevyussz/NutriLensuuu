@@ -1,5 +1,5 @@
 /* =====================================================================
-   NutriLens — beranda publik.
+   NutriLens: beranda publik.
    Identitas: mulberry, rose, citron (tanpa biru/navy). Work Sans.
    Ilustrasi riso diambil dari video "Sarapan Emilia" (public/assets/story).
    Gerak hanya transform/opacity dan dimatikan saat prefers-reduced-motion.
@@ -132,26 +132,6 @@ body:has(.landing-page) {
   align-items: center;
   gap: clamp(28px, 4vw, 64px);
   padding: clamp(24px, 4vw, 56px) 0 clamp(56px, 6vw, 88px);
-}
-.landing-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0 0 22px;
-  padding: 7px 14px 7px 10px;
-  border-radius: 999px;
-  background: #fff9fc12;
-  border: 1px solid #fff9fc2e;
-  color: #f7e9f0;
-  font-size: 14px;
-  font-weight: 500;
-}
-.eyebrow-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--citron);
-  box-shadow: 0 0 0 4px #eff28f2e;
 }
 .landing-hero h1 {
   font-size: clamp(52px, 6.4vw, 92px);
@@ -806,10 +786,6 @@ body:has(.landing-page) .dialog-content :focus-visible {
   }
   .landing-hero {
     padding-top: 12px;
-  }
-  .landing-eyebrow {
-    font-size: 12.5px;
-    margin-bottom: 16px;
   }
   .landing-hero h1 {
     font-size: clamp(44px, 13vw, 56px);

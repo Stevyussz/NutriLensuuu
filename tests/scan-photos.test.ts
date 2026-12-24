@@ -6,6 +6,10 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { extractPhotoForReview } from "../src/core/ai/photo-extraction";
+import {
+  normalizeRouterEndpoint,
+  parseRouterJsonContent,
+} from "../src/core/ai/provider";
 import { photoReviewSchema } from "../src/core/ai/vision-contract";
 import { priceReview } from "./fixtures/price-review";
 import { MAX_SCAN_PHOTOS } from "../src/core/scan-photo-limits";
@@ -113,4 +117,25 @@ test("vision receives all six images in order in one request and keeps their evi
     await new Promise<void>((resolve) => server.close(() => resolve()));
     await rm(dir, { recursive: true, force: true });
   }
+});
+
+test("router endpoint normalization and JSON parser handle hosted HTTPS gateways and prose-wrapped JSON", () => {
+  assert.equal(
+    normalizeRouterEndpoint("http://ai.eterverse.my.id"),
+    "https://ai.eterverse.my.id/v1/chat/completions",
+  );
+  assert.equal(
+    normalizeRouterEndpoint("https://ai.eterverse.my.id/v1/"),
+    "https://ai.eterverse.my.id/v1/chat/completions",
+  );
+  assert.equal(
+    normalizeRouterEndpoint("http://localhost:12345/v1", true),
+    "http://localhost:12345/v1/chat/completions",
+  );
+  assert.deepEqual(
+    parseRouterJsonContent(
+      'Berikut adalah data dari label gizi:\n\n```json\n{"sugarGrams": 12, "sodiumMg": 90}\n```',
+    ),
+    { sugarGrams: 12, sodiumMg: 90 },
+  );
 });

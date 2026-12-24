@@ -72,7 +72,7 @@ export function ProductResearchPanel({ review }: { review: PhotoReview }) {
           </p>
           {manufacturer && (
             <a href={manufacturer.url} target="_blank" rel="noreferrer">
-              {manufacturer.title} — sumber produsen ↗
+              {manufacturer.title} · sumber produsen ↗
             </a>
           )}
           {!manufacturer && variants[0] && (

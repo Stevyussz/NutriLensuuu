@@ -58,10 +58,6 @@ export default async function Home() {
             aria-labelledby="home-title"
           >
             <div className="landing-hero-copy">
-              <p className="landing-eyebrow">
-                <span aria-hidden className="eyebrow-dot" />
-                Pembaca label pangan berbahasa Indonesia
-              </p>
               <h1 id="home-title">
                 Foto labelnya.
                 <br />
@@ -142,10 +138,10 @@ export default async function Home() {
                   </p>
                   <div className="ingredient-index">
                     {[
-                      ["/assets/plates/wheat.png", "Gandum utuh"],
-                      ["/assets/plates/sugar.png", "Gula"],
-                      ["/assets/plates/dextrose.png", "Dekstrosa"],
-                      ["/assets/plates/honey.png", "Madu"],
+                      ["/assets/plates/wheat.webp", "Gandum utuh"],
+                      ["/assets/plates/sugar.webp", "Gula"],
+                      ["/assets/plates/dextrose.webp", "Dekstrosa"],
+                      ["/assets/plates/honey.webp", "Madu"],
                     ].map(([id, label]) => (
                       <div className="ingredient-index-item" key={id}>
                         <Image
