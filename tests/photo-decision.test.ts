@@ -83,3 +83,44 @@ test("a photo without any nutrition never claims other numbers are available", (
   assert.doesNotMatch(d.action, /Angka lain/);
   assert.match(d.action, /Informasi Nilai Gizi/);
 });
+
+test("multi-nutrient decision surfaces sodium, saturated fat, calories, protein, fiber and profile alerts beyond sugar", () => {
+  const noodle = normalizePhotoTranscription(
+    {
+      productName: "Mi Goreng Instan",
+      brand: "Contoh",
+      category: "MI_INSTAN",
+      servingText: "85 g",
+      servingsPerContainerText: "1 Sajian Per Kemasan",
+      basis: "PER_SERVING",
+      basisText: "JUMLAH PER SAJIAN",
+      nutritionText: {
+        caloriesKcal: "380 kkal",
+        sugarGrams: "6 g",
+        proteinGrams: "8 g",
+        sodiumMg: "1070 mg",
+        saturatedFatGrams: "8 g",
+        fiberGrams: "3 g",
+      },
+      ingredientsText: "Tepung terigu, minyak sawit, garam, bumbu",
+      unreadableFields: [],
+    },
+    [{ width: 400, height: 500 }],
+  );
+  const d = photoDecision(noodle, {
+    ...defaultHealth,
+    conditions: ["HIPERTENSI"],
+  });
+  assert.equal(d.macroCards.length, 4);
+  assert.equal(d.macroCards[0].valueText, "380 kkal");
+  assert.ok(
+    d.nutritionHighlights.some(
+      (h) => /Natrium tinggi/i.test(h.label) && /Hipertensi/i.test(h.detail),
+    ),
+  );
+  assert.ok(
+    d.nutritionHighlights.some((h) => /Lemak jenuh tinggi/i.test(h.label)),
+  );
+  assert.ok(d.nutritionHighlights.some((h) => /Sumber protein/i.test(h.label)));
+  assert.ok(d.nutritionHighlights.some((h) => /Sumber serat/i.test(h.label)));
+});

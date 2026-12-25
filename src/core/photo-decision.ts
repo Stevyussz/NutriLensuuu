@@ -3,7 +3,20 @@ import type { HealthProfile } from "./db/collections";
 import { photoIngredientInsights } from "./photo-ingredients";
 import { allergyConflict } from "./food-allergy-match";
 import { decimal } from "./utils";
-/** Nyusun ringkasan hasil foto: judul, saran, angka per kemasan. Ga ada skor sehat atau batas "tinggi gula" yang asal ditentuin. */
+export type NutritionHighlight = {
+  label: string;
+  detail: string;
+  tone: "warn" | "good" | "info";
+};
+
+export type MacroCard = {
+  key: "caloriesKcal" | "proteinGrams" | "saturatedFatGrams" | "fiberGrams";
+  label: string;
+  valueText: string;
+  refText: string | null;
+};
+
+/** Nyusun ringkasan hasil foto: judul, saran, angka per kemasan, dan profil 6 gizi lengkap. */
 export function photoDecision(review: PhotoReview, health?: HealthProfile) {
   const n = review.nutrition;
   const count = review.servingsPerContainer;
@@ -139,6 +152,124 @@ export function photoDecision(review: PhotoReview, health?: HealthProfile) {
             : "NOVA 1 · Minimal olahan",
     );
   }
+
+  // Grid 4 gizi makro pelengkap di luar Gula & Natrium agar profil 6 gizi langsung terlihat tanpa buka lipatan.
+  const scaled = (v: number | null) =>
+    v === null ? null : Math.round(v * factor * 100) / 100;
+  const calVal = scaled(n.caloriesKcal);
+  const proVal = scaled(n.proteinGrams);
+  const satVal = scaled(n.saturatedFatGrams);
+  const fibVal = scaled(n.fiberGrams);
+  const macroCards: MacroCard[] = [
+    {
+      key: "caloriesKcal",
+      label: "Energi",
+      valueText: calVal === null ? "—" : `${decimal(calVal)} kkal`,
+      refText:
+        calVal === null
+          ? "Tidak tercantum"
+          : `${Math.round((calVal / 2000) * 100)}% AKG 2.000 kkal`,
+    },
+    {
+      key: "proteinGrams",
+      label: "Protein",
+      valueText: proVal === null ? "—" : `${decimal(proVal)} g`,
+      refText:
+        proVal === null
+          ? "Tidak tercantum"
+          : `${Math.round((proVal / 60) * 100)}% AKG 60 g`,
+    },
+    {
+      key: "saturatedFatGrams",
+      label: "Lemak jenuh",
+      valueText: satVal === null ? "—" : `${decimal(satVal)} g`,
+      refText:
+        satVal === null
+          ? "Tidak tercantum"
+          : `${Math.round((satVal / 20) * 100)}% batas 20 g`,
+    },
+    {
+      key: "fiberGrams",
+      label: "Serat",
+      valueText: fibVal === null ? "—" : `${decimal(fibVal)} g`,
+      refText:
+        fibVal === null
+          ? "Tidak tercantum"
+          : `${Math.round((fibVal / 30) * 100)}% AKG 30 g`,
+    },
+  ];
+
+  // Sorotan gizi multi-dimensi (bukan cuma gula!): natrium/garam, lemak jenuh, protein, serat, kalori, & kondisi profil.
+  const nutritionHighlights: NutritionHighlight[] = [];
+  if (!needsVision) {
+    const conds = health?.conditions ?? [];
+    if (displaySodium !== null && displaySodium >= 400) {
+      const pct = Math.round(
+        (displaySodium / (health?.dailySodiumLimitMg ?? 2000)) * 100,
+      );
+      nutritionHighlights.push({
+        label:
+          displaySodium >= 700 ? "Natrium tinggi" : "Natrium perlu dicermati",
+        detail: `${decimal(displaySodium)} mg per ${amountBasis} (${pct}% acuan harian${conds.includes("HIPERTENSI") ? " · perhatian khusus profil Hipertensi Anda" : ""}).`,
+        tone: "warn",
+      });
+    }
+    if (satVal !== null && satVal >= 4) {
+      const pct = Math.round((satVal / 20) * 100);
+      nutritionHighlights.push({
+        label: satVal >= 6 ? "Lemak jenuh tinggi" : "Lemak jenuh cukup tinggi",
+        detail: `${decimal(satVal)} g per ${amountBasis} (${pct}% dari batas 20 g/hari WHO).`,
+        tone: "warn",
+      });
+    }
+    if (calVal !== null && calVal >= 300) {
+      nutritionHighlights.push({
+        label: "Padat energi",
+        detail: `${decimal(calVal)} kkal per ${amountBasis} (${Math.round((calVal / 2000) * 100)}% dari acuan 2.000 kkal/hari).`,
+        tone: "info",
+      });
+    }
+    if (proVal !== null && proVal >= 6) {
+      nutritionHighlights.push({
+        label: "Sumber protein",
+        detail: `Menyumbang ${decimal(proVal)} g protein per ${amountBasis} (${Math.round((proVal / 60) * 100)}% AKG 60 g).`,
+        tone: "good",
+      });
+    }
+    if (fibVal !== null && fibVal >= 3) {
+      nutritionHighlights.push({
+        label: "Sumber serat",
+        detail: `Mengandung ${decimal(fibVal)} g serat per ${amountBasis} (${Math.round((fibVal / 30) * 100)}% AKG 30 g).`,
+        tone: "good",
+      });
+    }
+    if (
+      conds.includes("GERD") &&
+      (coffee ||
+        /kafein|caffeine|cabai|pedas|asam sitrat|citric acid|karbonasi|soda|cokelat|cocoa/i.test(
+          `${review.name} ${review.ingredientsText}`,
+        ))
+    ) {
+      nutritionHighlights.push({
+        label: "Perhatian profil GERD",
+        detail:
+          "Produk mengandung pemicu umum asam lambung (kopi/kafein, cokelat, asam, atau karbonasi). Sesuaikan dengan toleransi lambung Anda.",
+        tone: "warn",
+      });
+    }
+    if (
+      conds.includes("DIABETES") &&
+      displaySugar !== null &&
+      displaySugar >= 10
+    ) {
+      nutritionHighlights.push({
+        label: "Perhatian profil Diabetes",
+        detail: `${decimal(displaySugar)} g gula per ${amountBasis} (${teaspoonsLabel}) — pertimbangkan porsi lebih kecil atau pilihan tanpa gula tambahan.`,
+        tone: "warn",
+      });
+    }
+  }
+
   const otherNutrition = [
     n.saturatedFatGrams === null
       ? null
@@ -168,6 +299,8 @@ export function photoDecision(review: PhotoReview, health?: HealthProfile) {
     teaspoonsLabel,
     portionNote,
     quickFacts,
+    macroCards,
+    nutritionHighlights,
     sugarPercent,
     sodiumPercent,
     displaySugarPercent,

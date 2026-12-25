@@ -2732,6 +2732,75 @@ body:has(:is(.dashboard-main, .auth-page, .system-state)) {
   & .alternative-row-ai {
     border-left: 3px solid #7c3aed;
   }
+  & .macro-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    margin: 12px 0 10px;
+    padding: 0;
+  }
+  @media (max-width: 560px) {
+    & .macro-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  & .macro-card {
+    background: #fbf6f9;
+    border: 1px solid #e2d3dd;
+    border-radius: 10px;
+    padding: 9px 10px;
+    min-width: 0;
+  }
+  & .macro-card dt {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: #705c6b;
+    margin: 0;
+  }
+  & .macro-card dd {
+    font-size: 18px;
+    font-weight: 700;
+    color: #352331;
+    margin: 2px 0 0;
+    font-variant-numeric: tabular-nums;
+  }
+  & .macro-card p {
+    font-size: 11px;
+    color: #705c6b;
+    margin: 2px 0 0;
+    line-height: 1.3;
+  }
+  & .nutrition-highlights {
+    list-style: none;
+    margin: 10px 0 14px;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  & .nutri-hl {
+    padding: 9px 11px;
+    border-radius: 10px;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  & .nutri-hl-warn {
+    background: #fef2f4;
+    border: 1px solid #f4c6d0;
+    color: #7a182d;
+  }
+  & .nutri-hl-good {
+    background: #eef9f2;
+    border: 1px solid #bfe2cc;
+    color: #155132;
+  }
+  & .nutri-hl-info {
+    background: #f5f0f7;
+    border: 1px solid #dfd3e4;
+    color: #3c2345;
+  }
 }
 @keyframes meter-fill {
   from {

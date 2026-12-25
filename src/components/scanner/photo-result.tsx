@@ -143,16 +143,50 @@ export function PhotoResult({
               </div>
             </dl>
             <p className="photo-pack">{decision.portionNote}</p>
-            {decision.quickFacts.length > 0 && (
-              <ul className="quick-facts-row" aria-label="Ringkasan gizi & pengolahan">
-                {decision.quickFacts.map((fact) => (
+            {decision.hasNutrition && (
+              <dl
+                className="macro-grid"
+                aria-label={`Profil gizi lengkap per ${decision.amountBasis}`}
+              >
+                {decision.macroCards.map((card) => (
+                  <div key={card.key} className="macro-card">
+                    <dt>{card.label}</dt>
+                    <dd>{card.valueText}</dd>
+                    {card.refText && <p>{card.refText}</p>}
+                  </div>
+                ))}
+              </dl>
+            )}
+            {decision.ingredientInsights.compositionMetrics && (
+              <ul className="quick-facts-row" aria-label="Tingkat pengolahan">
+                <li
+                  className={
+                    decision.ingredientInsights.compositionMetrics.novaGroup === 4
+                      ? "fact-chip fact-chip-warn"
+                      : "fact-chip"
+                  }
+                >
+                  {decision.ingredientInsights.compositionMetrics.novaGroup === 4
+                    ? "NOVA 4 · Pangan ultra-proses"
+                    : decision.ingredientInsights.compositionMetrics.novaGroup === 3
+                      ? "NOVA 3 · Pangan olahan"
+                      : decision.ingredientInsights.compositionMetrics.novaGroup === 2
+                        ? "NOVA 2 · Bahan kuliner"
+                        : "NOVA 1 · Minimal olahan"}
+                </li>
+              </ul>
+            )}
+            {decision.nutritionHighlights.length > 0 && (
+              <ul
+                className="nutrition-highlights"
+                aria-label="Sorotan gizi selain gula"
+              >
+                {decision.nutritionHighlights.map((item) => (
                   <li
-                    key={fact}
-                    className={
-                      fact.startsWith("NOVA 4") ? "fact-chip fact-chip-warn" : "fact-chip"
-                    }
+                    key={item.label}
+                    className={`nutri-hl nutri-hl-${item.tone}`}
                   >
-                    {fact}
+                    <strong>{item.label}:</strong> {item.detail}
                   </li>
                 ))}
               </ul>
