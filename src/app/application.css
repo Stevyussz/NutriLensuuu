@@ -2301,7 +2301,9 @@ body:has(:is(.dashboard-main, .auth-page, .system-state)) {
     inset: 0;
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    /* contain mencegah browser memotong & memperbesar (over-zoom) pratinjau kamera di layar HP yang tinggi */
+    object-fit: contain;
+    background: #0d050a;
   }
   & .live-camera.camera-fullscreen .camera-flash {
     position: absolute;
@@ -2396,11 +2398,11 @@ body:has(:is(.dashboard-main, .auth-page, .system-state)) {
     right: auto;
     bottom: auto;
     transform: translate(-50%, -50%);
-    width: min(80vw, 340px);
-    height: min(44dvh, 420px);
-    border: 2px solid rgba(233, 237, 131, 0.92);
-    border-radius: 18px;
-    box-shadow: 0 0 0 9999px rgba(13, 5, 10, 0.38);
+    width: min(86vw, 360px);
+    height: min(46dvh, 420px);
+    border: 2px dashed rgba(233, 237, 131, 0.85);
+    border-radius: 16px;
+    box-shadow: none;
     pointer-events: none;
     z-index: 2;
   }
@@ -2800,6 +2802,65 @@ body:has(:is(.dashboard-main, .auth-page, .system-state)) {
     background: #f5f0f7;
     border: 1px solid #dfd3e4;
     color: #3c2345;
+  }
+  & .verdict-banner {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    margin-bottom: 14px;
+  }
+  & .verdict-banner p {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.45;
+    font-weight: 500;
+  }
+  & .verdict-pill {
+    align-self: flex-start;
+    font-size: 11.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 3px 10px;
+    border-radius: 999px;
+  }
+  & .verdict-banner-danger {
+    background: #fdeef1;
+    border: 1.5px solid #e79fb0;
+    color: #741529;
+  }
+  & .verdict-banner-danger .verdict-pill {
+    background: #9f1239;
+    color: #fff;
+  }
+  & .verdict-banner-caution {
+    background: #fcf9e1;
+    border: 1.5px solid #dfd27a;
+    color: #4b3908;
+  }
+  & .verdict-banner-caution .verdict-pill {
+    background: #7c5600;
+    color: #fff;
+  }
+  & .verdict-banner-good {
+    background: #edf9f2;
+    border: 1.5px solid #9fd4b4;
+    color: #134b2e;
+  }
+  & .verdict-banner-good .verdict-pill {
+    background: #166534;
+    color: #fff;
+  }
+  & .verdict-banner-info {
+    background: #f5eff4;
+    border: 1.5px solid #d9c8d4;
+    color: #422638;
+  }
+  & .verdict-banner-info .verdict-pill {
+    background: #571838;
+    color: #fff;
   }
 }
 @keyframes meter-fill {

@@ -16,6 +16,12 @@ export type MacroCard = {
   refText: string | null;
 };
 
+export type VerdictBanner = {
+  level: "danger" | "caution" | "good" | "info";
+  badge: string;
+  summary: string;
+};
+
 /** Nyusun ringkasan hasil foto: judul, saran, angka per kemasan, dan profil 6 gizi lengkap. */
 export function photoDecision(review: PhotoReview, health?: HealthProfile) {
   const n = review.nutrition;
@@ -117,6 +123,13 @@ export function photoDecision(review: PhotoReview, health?: HealthProfile) {
     displaySodium === null || !health
       ? null
       : Math.round((displaySodium / health.dailySodiumLimitMg) * 100);
+  // 1 g garam dapur ≈ 400 mg natrium (konversi WHO/BPOM agar orang awam lebih mudah membayangkan natrium).
+  const saltGramsLabel =
+    needsVision || displaySodium === null
+      ? null
+      : displaySodium === 0
+        ? "0 g garam"
+        : `≈ ${decimal(Math.round((displaySodium / 400) * 10) / 10)} g garam`;
   const meaning =
     needsVision || displaySugar === null
       ? null
@@ -290,6 +303,83 @@ export function photoDecision(review: PhotoReview, health?: HealthProfile) {
                 ? "air putih bisa jadi pilihan untuk haus; minuman ini tetap menyumbang gula meskipun rasanya tidak terlalu manis."
                 : "lihat porsi yang benar-benar dimakan, bukan hanya ukuran sajian kecil pada tabel."
         } ${otherNutrition.length ? `Per ${amountBasis} juga ada ${otherNutrition.join(" dan ")}. Gula bukan satu-satunya hal yang perlu dilihat.` : ""}`;
+  // Ringkasan keputusan 2 detik untuk orang awam (100% deterministik, berbasis batas harian & alergi — bukan diagnosis medis).
+  const sugarLimit = health?.dailySugarLimitGrams ?? 50;
+  const sodiumLimit = health?.dailySodiumLimitMg ?? 2000;
+  const sugarShare =
+    displaySugar === null ? null : Math.round((displaySugar / sugarLimit) * 100);
+  const sodiumShare =
+    displaySodium === null
+      ? null
+      : Math.round((displaySodium / sodiumLimit) * 100);
+  const splittingDetected = Boolean(
+    ingredientInsights.compositionMetrics?.splitting.isSugarSplittingDetected,
+  );
+  let verdictBanner: VerdictBanner;
+  if (needsVision || (!hasNutrition && !allergyMatches.length)) {
+    verdictBanner = {
+      level: "info",
+      badge: "Perlu foto tabel gizi",
+      summary:
+        "Arahkan kamera ke bagian Informasi Nilai Gizi supaya NutriLens bisa memberi keputusan cepat.",
+    };
+  } else if (allergyMatches.length > 0) {
+    verdictBanner = {
+      level: "danger",
+      badge: "Pemicu alergi terdeteksi",
+      summary: `Ada bahan cocok dengan alergi di profilmu (${allergyMatches.join(", ")}). Cek peringatan alergen sebelum membeli.`,
+    };
+  } else if (
+    (sugarShare !== null && sugarShare >= 30) ||
+    (sodiumShare !== null && sodiumShare >= 35) ||
+    (satVal !== null && satVal >= 6)
+  ) {
+    const reasons: string[] = [];
+    if (sugarShare !== null && sugarShare >= 30)
+      reasons.push(`gula tinggi (${sugarShare}% batas harian${teaspoonsLabel ? `, ${teaspoonsLabel}` : ""})`);
+    if (sodiumShare !== null && sodiumShare >= 35)
+      reasons.push(`natrium tinggi (${sodiumShare}% batas harian)`);
+    if (satVal !== null && satVal >= 6)
+      reasons.push(`lemak jenuh tinggi (${decimal(satVal)} g)`);
+    verdictBanner = {
+      level: "danger",
+      badge: "Sebaiknya batasi porsi",
+      summary: `Dalam 1 ${amountBasis} terdapat ${reasons.join(" dan ")}. Bagi porsi atau cek alternatif lebih ringan di bawah.`,
+    };
+  } else if (
+    (sugarShare !== null && sugarShare >= 15) ||
+    (sodiumShare !== null && sodiumShare >= 20) ||
+    (satVal !== null && satVal >= 4) ||
+    splittingDetected
+  ) {
+    const reasons: string[] = [];
+    if (sugarShare !== null && sugarShare >= 15)
+      reasons.push(`${sugarShare}% jatah gula harianmu${teaspoonsLabel ? ` (${teaspoonsLabel})` : ""}`);
+    if (sodiumShare !== null && sodiumShare >= 20)
+      reasons.push(`${sodiumShare}% jatah natrium harian`);
+    if (satVal !== null && satVal >= 4)
+      reasons.push(`${decimal(satVal)} g lemak jenuh`);
+    if (splittingDetected) reasons.push("pola gula dipecah di beberapa nama");
+    verdictBanner = {
+      level: "caution",
+      badge: "Cermati porsi",
+      summary: `1 ${amountBasis} ini sudah mengambil ${reasons.join(", ")}. Nikmati sesekali atau bandingkan alternatif lebih ringan.`,
+    };
+  } else if (displaySugar !== null || displaySodium !== null) {
+    verdictBanner = {
+      level: "good",
+      badge: "Relatif ringan",
+      summary: `Kandungan gula, garam, dan lemak jenuh per ${amountBasis} tergolong ringan. Tetap cek porsi dan komposisi lengkapnya.`,
+    };
+  } else {
+    verdictBanner = {
+      level: "info",
+      badge: "Data gizi belum lengkap",
+      summary:
+        "Sebagian angka gizi belum terbaca dari foto. Foto ulang tabel gizi untuk ringkasan lengkap.",
+    };
+  }
+
   return {
     ingredientInsights,
     takeaway,
@@ -297,6 +387,8 @@ export function photoDecision(review: PhotoReview, health?: HealthProfile) {
     action,
     meaning,
     teaspoonsLabel,
+    saltGramsLabel,
+    verdictBanner,
     portionNote,
     quickFacts,
     macroCards,

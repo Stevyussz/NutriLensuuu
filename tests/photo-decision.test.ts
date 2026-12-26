@@ -123,4 +123,7 @@ test("multi-nutrient decision surfaces sodium, saturated fat, calories, protein,
   );
   assert.ok(d.nutritionHighlights.some((h) => /Sumber protein/i.test(h.label)));
   assert.ok(d.nutritionHighlights.some((h) => /Sumber serat/i.test(h.label)));
+  assert.equal(d.verdictBanner.level, "danger");
+  assert.match(d.verdictBanner.badge, /batasi porsi/i);
+  assert.match(d.saltGramsLabel ?? "", /2,7 g garam/);
 });

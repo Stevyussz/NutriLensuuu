@@ -168,21 +168,32 @@ export function LiveCamera({
     const current = ++ticket.current;
     setState("requesting");
     try {
-      // Di layar HP portrait, minta resolusi portrait alami agar pratinjau tidak terpaksa landscape.
-      const isPortrait =
-        typeof window !== "undefined" &&
-        window.innerHeight > window.innerWidth;
+      // Minta resolusi sensor 4:3 alami tanpa memaksa rasio 9:16 sempit agar kamera HP tidak auto-crop / terlalu zoom.
       const media = await navigator.mediaDevices.getUserMedia({
         audio: false,
         video: {
           facingMode: { ideal: direction },
-          width: { ideal: isPortrait ? 1080 : 1920 },
-          height: { ideal: isPortrait ? 1920 : 1440 },
+          width: { ideal: 1600 },
+          height: { ideal: 1200 },
         },
       });
       if (current !== ticket.current || !activeRef.current) {
         media.getTracks().forEach((track) => track.stop());
         return;
+      }
+      // Jika kamera HP mendukung kontrol zoom, paksa kembali ke zoom paling lebar (1x / min).
+      const [track] = media.getVideoTracks();
+      if (track && typeof track.getCapabilities === "function") {
+        const caps = track.getCapabilities() as MediaTrackCapabilities & {
+          zoom?: { min?: number };
+        };
+        if (typeof caps.zoom?.min === "number") {
+          void track
+            .applyConstraints({
+              advanced: [{ zoom: caps.zoom.min } as MediaTrackConstraintSet],
+            })
+            .catch(() => {});
+        }
       }
       stream.current = media;
       setFacing(direction);

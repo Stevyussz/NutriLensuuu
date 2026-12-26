@@ -96,6 +96,13 @@ export function PhotoResult({
             className="quick-verdict"
             aria-labelledby="photo-decision-title"
           >
+            <div
+              className={`verdict-banner verdict-banner-${decision.verdictBanner.level}`}
+              role="status"
+            >
+              <span className="verdict-pill">{decision.verdictBanner.badge}</span>
+              <p>{decision.verdictBanner.summary}</p>
+            </div>
             <h2 id="photo-decision-title">{decision.title}</h2>
             <p className="quick-action">{decision.action}</p>
             <dl className="quick-numbers">
@@ -130,9 +137,17 @@ export function PhotoResult({
                     ? "Belum pasti"
                     : `${decimal(decision.displaySodium)} mg`}
                 </dd>
-                {decision.displaySodiumPercent !== null && (
+                {(decision.saltGramsLabel ||
+                  decision.displaySodiumPercent !== null) && (
                   <p className="quick-number-sub">
-                    {decision.displaySodiumPercent}% batas harian
+                    {[
+                      decision.saltGramsLabel,
+                      decision.displaySodiumPercent !== null
+                        ? `${decision.displaySodiumPercent}% batas harian`
+                        : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </p>
                 )}
                 <LimitMeter
@@ -167,12 +182,12 @@ export function PhotoResult({
                   }
                 >
                   {decision.ingredientInsights.compositionMetrics.novaGroup === 4
-                    ? "NOVA 4 · Pangan ultra-proses"
+                    ? "NOVA 4 · Ultra-proses (olahan pabrik tinggi, ada perisa/penstabil)"
                     : decision.ingredientInsights.compositionMetrics.novaGroup === 3
                       ? "NOVA 3 · Pangan olahan"
                       : decision.ingredientInsights.compositionMetrics.novaGroup === 2
                         ? "NOVA 2 · Bahan kuliner"
-                        : "NOVA 1 · Minimal olahan"}
+                        : "NOVA 1 · Alami / minimal olahan"}
                 </li>
               </ul>
             )}
