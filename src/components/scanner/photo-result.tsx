@@ -1,8 +1,12 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { photoReviewSchema, type PhotoReview } from "@/core/ai/vision-contract";
+import {
+  catalogueOutputSchema,
+  type CatalogueProduct,
+} from "@/core/db/catalogue";
 import type { HealthProfile } from "@/core/db/collections";
 import { photoDecision, photoDisplayName } from "@/core/photo-decision";
 import { requestApi } from "@/core/browser-api";
@@ -37,6 +41,7 @@ export function PhotoResult({
   onNew,
   onEdit,
   onUpdate,
+  onUseCatalogue,
 }: {
   review: PhotoReview;
   health?: HealthProfile;
@@ -45,10 +50,34 @@ export function PhotoResult({
   onNew: () => void;
   onEdit: () => void;
   onUpdate: (review: PhotoReview) => void;
+  onUseCatalogue?: (draft: CatalogueProduct) => void;
 }) {
   const decision = photoDecision(review, health);
   const compositionMetrics = decision.ingredientInsights.compositionMetrics;
   const alternatives = usePhotoAlternatives(review);
+  const needsBlurRecovery = Boolean(
+    !decision.needsVision &&
+      review.name.trim().length >= 3 &&
+      (!decision.hasNutrition || review.nutrition.sugarGrams === null),
+  );
+  const recoveryQuery = `${review.brand.trim()} ${review.name.trim()}`.trim();
+  const catalogueFallback = useQuery({
+    queryKey: ["blur-recovery-catalogue", recoveryQuery],
+    enabled: needsBlurRecovery && Boolean(onUseCatalogue),
+    staleTime: 300000,
+    retry: false,
+    queryFn: () =>
+      requestApi(
+        `/api/catalogue?q=${encodeURIComponent(recoveryQuery)}&page=1`,
+        catalogueOutputSchema,
+        { timeoutMs: 10000 },
+      ),
+  });
+  const recoveryMatches = (catalogueFallback.data?.entries ?? [])
+    .filter((entry) =>
+      Object.values(entry.nutrition).some((v) => v !== null),
+    )
+    .slice(0, 2);
   const heading = useRef<HTMLHeadingElement>(null);
   const [editing, setEditing] = useState(false);
   useEffect(() => {
@@ -103,6 +132,54 @@ export function PhotoResult({
               <span className="verdict-pill">{decision.verdictBanner.badge}</span>
               <p>{decision.verdictBanner.summary}</p>
             </div>
+            {needsBlurRecovery && (
+              <div className="blur-recovery-card" role="region" aria-label="Bantuan foto tabel gizi buram">
+                <strong>
+                  Nama produk terbaca ({photoDisplayName(review)}), tapi tabel gizi masih buram.
+                </strong>
+                <p>
+                  Tip cepat: mundurkan HP sekitar <strong>15–20 cm</strong> (jangan terlalu dekat) lalu nyalakan senter bila redup agar tulisan kecil fokus, lalu foto ulang tabel gizi saja.
+                </p>
+                {onUseCatalogue && catalogueFallback.isPending && (
+                  <p className="muted">
+                    Mencari referensi produk yang sama di katalog 7.899 produk…
+                  </p>
+                )}
+                {onUseCatalogue && recoveryMatches.length > 0 && (
+                  <div className="blur-recovery-matches">
+                    <p className="blur-recovery-label">
+                      <span className="alt-badge alt-badge-verified">
+                        Referensi katalog · cocokkan dengan kemasan
+                      </span>{" "}
+                      Bila kamera HP sulit fokus tulisan mikro, Anda bisa memakai data katalog berikut lalu mencocokkannya:
+                    </p>
+                    {recoveryMatches.map((entry) => (
+                      <div key={entry.providerCode} className="blur-recovery-row">
+                        <div>
+                          <strong>
+                            {entry.brand ? `${entry.brand} · ${entry.name}` : entry.name}
+                          </strong>
+                          <p className="muted">
+                            {entry.nutrition.sugarGrams !== null
+                              ? `Gula ${decimal(entry.nutrition.sugarGrams)} g`
+                              : "Gula belum lengkap"}
+                            {entry.servingSizeGrams
+                              ? ` · sajian ${decimal(entry.servingSizeGrams)} ${entry.servingUnit ?? "g"}`
+                              : ""}
+                          </p>
+                        </div>
+                        <Button
+                          variant="secondary"
+                          onClick={() => onUseCatalogue(entry)}
+                        >
+                          Pakai &amp; cocokkan
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
             <h2 id="photo-decision-title">{decision.title}</h2>
             <p className="quick-action">{decision.action}</p>
             <dl className="quick-numbers">

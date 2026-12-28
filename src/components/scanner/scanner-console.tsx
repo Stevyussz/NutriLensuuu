@@ -659,6 +659,10 @@ export function ScannerConsole({ historyId }: { historyId?: string }) {
             setLabelExpanded(true);
             showEntry();
           }}
+          onUseCatalogue={(entry) => {
+            chooseCatalogue(entry);
+            showEntry();
+          }}
         />
       )}
       {result && (

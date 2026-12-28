@@ -2862,6 +2862,81 @@ body:has(:is(.dashboard-main, .auth-page, .system-state)) {
     background: #571838;
     color: #fff;
   }
+  & .live-camera.camera-fullscreen .camera-icon-btn.is-active {
+    background: #e9ed83;
+    border-color: #e9ed83;
+    color: #2f1022;
+  }
+  & .live-camera.camera-fullscreen .camera-blur-alert {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 11px;
+    border-radius: 10px;
+    background: rgba(233, 237, 131, 0.16);
+    border: 1px solid rgba(233, 237, 131, 0.65);
+    color: #fffbe0;
+    font-size: 12px;
+    line-height: 1.35;
+  }
+  & .live-camera.camera-fullscreen .camera-blur-retry {
+    flex: 0 0 auto;
+    padding: 6px 10px;
+    border-radius: 8px;
+    border: 1px solid #e9ed83;
+    background: #e9ed83;
+    color: #2f1022;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  & .blur-recovery-card {
+    margin: 0 0 14px;
+    padding: 13px 14px;
+    border-radius: 12px;
+    background: #fdf9ec;
+    border: 1px solid #e5d79b;
+    color: #3d300c;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  & .blur-recovery-card strong {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 13.5px;
+  }
+  & .blur-recovery-card p {
+    margin: 4px 0 0;
+  }
+  & .blur-recovery-matches {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed #dfd09a;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  & .blur-recovery-label {
+    margin: 0;
+    font-size: 12.5px;
+  }
+  & .blur-recovery-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 11px;
+    border-radius: 10px;
+    background: #ffffff;
+    border: 1px solid #e7dcb2;
+  }
+  & .blur-recovery-row strong {
+    margin: 0;
+    font-size: 13px;
+    color: #2f1022;
+  }
 }
 @keyframes meter-fill {
   from {

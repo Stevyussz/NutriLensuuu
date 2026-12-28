@@ -8,11 +8,13 @@ import { createPortal } from "react-dom";
 import {
   Camera,
   Check,
+  Flashlight,
   ImagePlus,
   ScanLine,
   SwitchCamera,
   X,
 } from "lucide-react";
+import { checkCanvasBlur } from "@/core/image-sharpness";
 import { Button } from "../ui/button";
 import { PhotoInspector } from "./photo-inspector";
 
@@ -36,14 +38,16 @@ const CAPTURE_STEPS: CaptureStep[] = [
     id: "nutrition",
     shortLabel: "2. Tabel gizi",
     title: "Tabel informasi gizi",
-    instruction: "Fokuskan pada angka gula, natrium, dan takaran saji.",
+    instruction:
+      "Jarak ideal 15–20 cm (jangan terlalu dekat) agar angka gula, natrium & sajian tajam.",
     frame: "portrait",
   },
   {
     id: "ingredients",
     shortLabel: "3. Komposisi",
     title: "Daftar komposisi",
-    instruction: "Tangkap seluruh urutan bahan dari awal sampai akhir.",
+    instruction:
+      "Jarak ideal 15–20 cm dan hindari pantulan cahaya agar urutan bahan terbaca jelas.",
     frame: "wide",
   },
   {
@@ -92,6 +96,9 @@ export function LiveCamera({
   const [facing, setFacing] = useState<"environment" | "user">("environment");
   const [capturing, setCapturing] = useState(false);
   const [flash, setFlash] = useState(false);
+  const [blurWarning, setBlurWarning] = useState(false);
+  const [torchSupported, setTorchSupported] = useState(false);
+  const [torchOn, setTorchOn] = useState(false);
   const [manualStep, setManualStep] = useState<number | null>(null);
   const [previews, setPreviews] = useState<string[]>([]);
   const shutter = useRef<HTMLButtonElement>(null);
@@ -133,6 +140,9 @@ export function LiveCamera({
     if (video.current) video.current.srcObject = null;
     setState("idle");
     setManualStep(null);
+    setBlurWarning(false);
+    setTorchSupported(false);
+    setTorchOn(false);
   }, []);
 
   useEffect(() => {
@@ -181,16 +191,27 @@ export function LiveCamera({
         media.getTracks().forEach((track) => track.stop());
         return;
       }
-      // Jika kamera HP mendukung kontrol zoom, paksa kembali ke zoom paling lebar (1x / min).
+      // Jika kamera HP mendukung kontrol zoom/fokus/senter, reset zoom ke 1x, nyalakan autofokus kontinu, dan deteksi torch.
       const [track] = media.getVideoTracks();
       if (track && typeof track.getCapabilities === "function") {
         const caps = track.getCapabilities() as MediaTrackCapabilities & {
           zoom?: { min?: number };
+          focusMode?: string[];
+          torch?: boolean;
         };
-        if (typeof caps.zoom?.min === "number") {
+        setTorchSupported(Boolean(caps.torch));
+        const advanced: Record<string, unknown> = {};
+        if (typeof caps.zoom?.min === "number") advanced.zoom = caps.zoom.min;
+        if (
+          Array.isArray(caps.focusMode) &&
+          caps.focusMode.includes("continuous")
+        ) {
+          advanced.focusMode = "continuous";
+        }
+        if (Object.keys(advanced).length > 0) {
           void track
             .applyConstraints({
-              advanced: [{ zoom: caps.zoom.min } as MediaTrackConstraintSet],
+              advanced: [advanced as MediaTrackConstraintSet],
             })
             .catch(() => {});
         }
@@ -223,6 +244,21 @@ export function LiveCamera({
             ? "Kamera tidak ditemukan pada perangkat ini. Gunakan foto dari galeri."
             : "Kamera belum bisa dibuka. Tutup aplikasi lain yang memakai kamera, lalu coba lagi.",
       );
+    }
+  }
+
+  async function toggleTorch() {
+    const track = stream.current?.getVideoTracks()[0];
+    if (!track || !torchSupported) return;
+    const next = !torchOn;
+    try {
+      await track.applyConstraints({
+        advanced: [{ torch: next } as MediaTrackConstraintSet],
+      });
+      setTorchOn(next);
+    } catch {
+      setTorchSupported(false);
+      setTorchOn(false);
     }
   }
 
@@ -259,6 +295,9 @@ export function LiveCamera({
       );
       if (!activeRef.current || current !== ticket.current) return;
       if (blob.size > MAX_SCAN_PHOTO_BYTES) throw Error("Image too large");
+      // Cek ketajaman secara instan (<10 ms) untuk memberi peringatan ramah bila foto buram (terlalu dekat).
+      const sharpness = checkCanvasBlur(canvas);
+      setBlurWarning(sharpness.blurry);
       setFlash(true);
       window.setTimeout(() => setFlash(false), 180);
       setManualStep(null);
@@ -362,6 +401,17 @@ export function LiveCamera({
                 {currentStep.title} · {files.length}/{MAX_SCAN_PHOTOS}
               </div>
               <div className="camera-toolbar">
+                {torchSupported && (
+                  <button
+                    type="button"
+                    className={`camera-icon-btn${torchOn ? " is-active" : ""}`}
+                    aria-label={torchOn ? "Matikan senter" : "Nyalakan senter"}
+                    aria-pressed={torchOn}
+                    onClick={toggleTorch}
+                  >
+                    <Flashlight size={20} aria-hidden />
+                  </button>
+                )}
                 <button
                   type="button"
                   className="camera-icon-btn"
@@ -427,6 +477,25 @@ export function LiveCamera({
 
       {isFullscreen ? (
         <div className="camera-fs-dock">
+          {blurWarning && files.length > 0 && (
+            <div className="camera-blur-alert" role="status">
+              <span>
+                Foto terakhir terlihat buram. Mundurkan HP ±15–20 cm
+                {torchSupported ? " atau nyalakan senter" : ""} agar tulisan
+                fokus.
+              </span>
+              <button
+                type="button"
+                className="camera-blur-retry"
+                onClick={() => {
+                  setBlurWarning(false);
+                  onRemove(files.length - 1);
+                }}
+              >
+                Hapus &amp; ulangi
+              </button>
+            </div>
+          )}
           {selectionSummary}
           {thumbnailStrip}
           <div className="camera-capture-row">
