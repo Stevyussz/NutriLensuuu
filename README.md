@@ -81,7 +81,7 @@ Tes unit tidak butuh database maupun Docker, cukup **Node.js 22**:
 ```sh
 npm ci
 npm run typecheck   # TypeScript strict, hasil yang diharapkan: tanpa error
-npm test            # 87 unit test, hasil yang diharapkan: pass 87, fail 0
+npm test            # 92 unit test, hasil yang diharapkan: pass 92, fail 0
 ```
 
 Tes API dan tes browser butuh aplikasi yang sedang berjalan (langkah 2):
@@ -195,7 +195,6 @@ Struktur folder:
 | `src/core/security`   | Sesi, password, rate limit, validasi upload                |
 | `tests`               | Unit test (`node:test`), tes API, tes browser (Playwright) |
 | `data`                | Snapshot katalog, kamus, harga                             |
-| `docs`                | Dokumentasi teknis & catatan QA                            |
 
 ### Algoritma sugar splitting
 
@@ -234,12 +233,6 @@ npm test            # unit test
 npm run test:api    # tes API (butuh app jalan + MongoDB)
 npx playwright install chromium && npm run test:browser
 ```
-
-## Dokumentasi lanjutan
-
-- [Cakupan & batas data](docs/DATA_COVERAGE.md) · [Pembaruan data otomatis](docs/DATA_REFRESH.md)
-- [Validasi OCR / vision](docs/OCR_VALIDATION.md) · [Deploy ke Vercel](docs/DEPLOY_VERCEL.md)
-- [Catatan QA](docs/qa/) · [Catatan pengembangan (arsip)](docs/catatan-pengembangan.md)
 
 ## Batasan
 
